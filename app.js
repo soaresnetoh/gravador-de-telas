@@ -1,6 +1,7 @@
 // Gravador de telas — sem dependências externas (o MediaPipe fica em libs/).
 import { createCameraProcessor, drawCameraOverlay, cameraBox, EFFECTS, BACKGROUNDS } from './camera-fx.js';
 import { createAnnotator, TOOLS, COLORS } from './annotate.js';
+import { initView } from './view.js';
 import { loadSettings, saveSettings, kv, recordings, chunks, log, allLogs, usage, askPersistent } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -78,6 +79,8 @@ const el = {
   annFull: $('#annFull'),
   annClose: $('#annClose'),
 };
+
+const view = initView(); // abas do painel, largura, altura da prévia, maximizado
 
 // Formatos em ordem de preferência. MP4 abre em qualquer player/editor;
 // o WebM gerado pelo MediaRecorder não traz duração e alguns players não deixam avançar.
@@ -1070,6 +1073,7 @@ async function persistRecording(rec, pendingWrites) {
     showAlert('Não foi possível salvar a gravação no navegador (sem espaço ou modo privado). Baixe-a antes de fechar a página.', 'warn');
   }
   addRecording(rec, saved);
+  view.notifyRecording();
   log('gravação concluída', { id: rec.id, nome: rec.name, duracao_s: Math.round(rec.duration / 1000), tamanho_bytes: rec.size, salva: saved });
   showUsage();
 }

@@ -31,10 +31,10 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main class="layout" id="layout">
     <div id="alert" class="alert" role="alert" hidden></div>
 
-    <!-- Coluna principal: prévia, opções de gravação e lista -->
+    <!-- Prévia e controles (ocupa o espaço que sobrar) -->
     <div class="main-col">
       <section class="stage card">
         <div class="preview">
@@ -95,6 +95,7 @@
           </div>
         </div>
 
+        <div id="pvHandle" class="pv-handle" role="separator" aria-orientation="horizontal" aria-label="Altura da prévia" tabindex="0" title="Arraste para mudar a altura da prévia · duplo clique volta ao automático"></div>
         <div class="controls">
           <button id="recordBtn" class="btn btn-record">
             <span class="rec-icon"></span> Gravar
@@ -114,11 +115,132 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/></svg>
             Marcar
           </button>
+          <span class="view-btns">
+            <button id="maxBtn" type="button" class="btn btn-icon" aria-pressed="false" title="Maximizar a prévia na janela">
+              <svg class="i-max" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+              <svg class="i-min" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+            </button>
+            <button id="panelBtn" type="button" class="btn btn-icon" aria-pressed="true" title="Mostrar ou recolher o painel de opções">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+            </button>
+          </span>
           <button type="button" class="help-btn" data-help="controles" aria-label="Ajuda: Gravar e controles" title="Ajuda: Gravar e controles">?</button>
         </div>
       </section>
+    </div>
 
-      <div class="opts">
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" aria-label="Largura do painel" tabindex="0" title="Arraste para mudar a largura do painel · duplo clique volta ao padrão"></div>
+
+    <!-- Painel de opções em abas -->
+    <aside id="panel" class="side panel">
+      <div class="panel-tabs" role="tablist" aria-label="Opções">
+        <button type="button" role="tab" id="tab-area" class="panel-tab" data-tab="area" aria-controls="pane-area" aria-selected="false" title="Área">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2"/></svg><span>Área</span>
+        </button>
+        <button type="button" role="tab" id="tab-camera" class="panel-tab" data-tab="camera" aria-controls="pane-camera" aria-selected="false" title="Câmera">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span>Câmera</span>
+        </button>
+        <button type="button" role="tab" id="tab-audio" class="panel-tab" data-tab="audio" aria-controls="pane-audio" aria-selected="false" title="Áudio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Áudio</span>
+        </button>
+        <button type="button" role="tab" id="tab-config" class="panel-tab" data-tab="config" aria-controls="pane-config" aria-selected="false" title="Ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Ajustes</span>
+        </button>
+        <button type="button" role="tab" id="tab-gravacoes" class="panel-tab" data-tab="gravacoes" aria-controls="pane-gravacoes" aria-selected="false" title="Gravações">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span>Gravações</span><i id="recDot" class="tab-dot" hidden></i>
+        </button>
+        <button type="button" id="panelCollapse" class="panel-collapse" title="Recolher o painel" aria-label="Recolher o painel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+      <div class="pane" role="tabpanel" id="pane-area" data-pane="area" aria-labelledby="tab-area" hidden>
+        <section class="card area-card">
+          <h2>Área de gravação <button type="button" class="help-btn" data-help="area" aria-label="Ajuda: Área de gravação" title="Ajuda: Área de gravação">?</button></h2>
+          <div class="shapes" role="radiogroup" aria-label="Área de gravação">
+            <label class="shape"><input type="radio" name="area" value="full" checked>
+              <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/></svg><span>Tela toda</span></label>
+            <label class="shape"><input type="radio" name="area" value="rect">
+              <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" stroke-dasharray="3 2"/></svg><span>Retângulo</span></label>
+            <label class="shape"><input type="radio" name="area" value="square">
+              <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" stroke-dasharray="3 2"/></svg><span>Quadrado</span></label>
+            <label class="shape"><input type="radio" name="area" value="circle">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/></svg><span>Redondo</span></label>
+            <label class="shape"><input type="radio" name="area" value="lasso">
+              <svg viewBox="0 0 24 24"><path d="M6 8c3-5 11-4 13 1s-3 9-8 8-9-4-5-9z" stroke-dasharray="3 2"/></svg><span>Livre</span></label>
+          </div>
+          <label class="field" id="bgField" hidden>
+            <span>Cor fora da forma</span>
+            <select id="bg">
+              <option value="#000000">Preto</option>
+              <option value="#ffffff">Branco</option>
+              <option value="#00b140">Verde (chroma key, para recortar no editor)</option>
+            </select>
+          </label>
+          <p class="hint">Depois de escolher a tela, você desenha a área com o mouse.</p>
+        </section>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-camera" data-pane="camera" aria-labelledby="tab-camera" hidden>
+        <section class="card cam-card">
+          <h2>Câmera <button type="button" class="help-btn" data-help="camera" aria-label="Ajuda: Câmera" title="Ajuda: Câmera">?</button></h2>
+          <label class="field device-field">
+            <span>Qual câmera</span>
+            <select id="camDevice"><option value="">Padrão do sistema</option></select>
+          </label>
+          <button id="camBtn" class="btn btn-cam">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg>
+            <span id="camBtnLabel">Mostrar câmera no vídeo</span>
+          </button>
+          <p class="hint cam-tip" id="camTip">A câmera aparece na prévia do vídeo. <strong>Arraste</strong> para posicionar e use a <strong>rodinha do mouse</strong> sobre ela para mudar o tamanho — também durante a gravação.</p>
+
+          <div class="field cam-field">
+            <span>Formato</span>
+            <div class="seg" role="radiogroup" aria-label="Formato da câmera">
+              <label><input type="radio" name="camShape" value="circle" checked><span>Redondo</span></label>
+              <label><input type="radio" name="camShape" value="square"><span>Quadrado</span></label>
+              <label><input type="radio" name="camShape" value="rect"><span>Retângulo</span></label>
+            </div>
+          </div>
+          <label class="field">
+            <span>Tamanho <output id="camSizeOut" class="range-out"></output></span>
+            <input type="range" id="camSize" min="10" max="60" step="1" value="28">
+          </label>
+          <label class="field">
+            <span>Legenda abaixo da câmera (opcional)</span>
+            <input type="text" id="camCaption" maxlength="60" placeholder="Ex.: Seu nome · Cargo" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span>Plano de fundo</span>
+            <select id="camBg"></select>
+          </label>
+          <input type="file" id="camBgFile" accept="image/*" hidden>
+          <label class="field">
+            <span>Efeito</span>
+            <select id="camEffect"></select>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="camMirror" checked>
+            <span>Espelhar imagem</span>
+          </label>
+          <p class="hint" id="camStatus" hidden></p>
+
+          <details class="advanced">
+            <summary>Opções avançadas</summary>
+            <p class="hint">
+              <strong>Janela flutuante:</strong> abre a câmera numa janela do navegador por cima de tudo, para você se ver
+              ou mostrar em outro programa. Ela sempre tem moldura e barra de título (limite do navegador).
+            </p>
+            <button id="floatBtn" class="btn btn-sm" disabled>Abrir janela flutuante</button>
+            <label class="check">
+              <input type="checkbox" id="camInVideo" checked>
+              <span>Desenhar a câmera dentro do vídeo</span>
+            </label>
+            <p class="hint">Desmarque só se for usar a janela flutuante gravando a tela inteira — senão a câmera aparece duas vezes.</p>
+          </details>
+        </section>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-audio" data-pane="audio" aria-labelledby="tab-audio" hidden>
         <section class="card">
           <h2>Áudio <button type="button" class="help-btn" data-help="audio" aria-label="Ajuda: Áudio" title="Ajuda: Áudio">?</button></h2>
           <label class="check">
@@ -139,7 +261,8 @@
             no Windows e ChromeOS também da tela inteira.
           </p>
         </section>
-
+      </div>
+      <div class="pane" role="tabpanel" id="pane-config" data-pane="config" aria-labelledby="tab-config" hidden>
         <section class="card">
           <h2>Configurações <button type="button" class="help-btn" data-help="config" aria-label="Ajuda: Configurações" title="Ajuda: Configurações">?</button></h2>
           <div class="field-grid">
@@ -171,103 +294,18 @@
           <p class="hint">A qualidade se ajusta ao tamanho da tela ou da área. Em Alta, 1080p usa até ~90 MB por minuto.</p>
         </section>
       </div>
-
-      <section class="card recordings">
-        <div class="rec-head">
-          <h2>Gravações <button type="button" class="help-btn" data-help="gravacoes" aria-label="Ajuda: Gravações" title="Ajuda: Gravações">?</button></h2>
-          <button id="exportBtn" class="btn btn-ghost btn-sm" title="Configurações, lista de gravações e histórico de uso">Exportar histórico (JSON)</button>
-        </div>
-        <p id="emptyList" class="hint">Nenhuma gravação ainda. Elas ficam guardadas neste navegador, mesmo se você recarregar ou fechar a página.</p>
-        <ul id="list" class="rec-list"></ul>
-        <p id="usage" class="hint"></p>
-      </section>
-    </div>
-
-    <!-- Lateral: o que muda o visual do vídeo -->
-    <aside class="side">
-      <section class="card area-card">
-        <h2>Área de gravação <button type="button" class="help-btn" data-help="area" aria-label="Ajuda: Área de gravação" title="Ajuda: Área de gravação">?</button></h2>
-        <div class="shapes" role="radiogroup" aria-label="Área de gravação">
-          <label class="shape"><input type="radio" name="area" value="full" checked>
-            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/></svg><span>Tela toda</span></label>
-          <label class="shape"><input type="radio" name="area" value="rect">
-            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" stroke-dasharray="3 2"/></svg><span>Retângulo</span></label>
-          <label class="shape"><input type="radio" name="area" value="square">
-            <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" stroke-dasharray="3 2"/></svg><span>Quadrado</span></label>
-          <label class="shape"><input type="radio" name="area" value="circle">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/></svg><span>Redondo</span></label>
-          <label class="shape"><input type="radio" name="area" value="lasso">
-            <svg viewBox="0 0 24 24"><path d="M6 8c3-5 11-4 13 1s-3 9-8 8-9-4-5-9z" stroke-dasharray="3 2"/></svg><span>Livre</span></label>
-        </div>
-        <label class="field" id="bgField" hidden>
-          <span>Cor fora da forma</span>
-          <select id="bg">
-            <option value="#000000">Preto</option>
-            <option value="#ffffff">Branco</option>
-            <option value="#00b140">Verde (chroma key, para recortar no editor)</option>
-          </select>
-        </label>
-        <p class="hint">Depois de escolher a tela, você desenha a área com o mouse.</p>
-      </section>
-
-      <section class="card cam-card">
-        <h2>Câmera <button type="button" class="help-btn" data-help="camera" aria-label="Ajuda: Câmera" title="Ajuda: Câmera">?</button></h2>
-        <label class="field device-field">
-          <span>Qual câmera</span>
-          <select id="camDevice"><option value="">Padrão do sistema</option></select>
-        </label>
-        <button id="camBtn" class="btn btn-cam">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg>
-          <span id="camBtnLabel">Mostrar câmera no vídeo</span>
-        </button>
-        <p class="hint cam-tip" id="camTip">A câmera aparece na prévia do vídeo. <strong>Arraste</strong> para posicionar e use a <strong>rodinha do mouse</strong> sobre ela para mudar o tamanho — também durante a gravação.</p>
-
-        <div class="field cam-field">
-          <span>Formato</span>
-          <div class="seg" role="radiogroup" aria-label="Formato da câmera">
-            <label><input type="radio" name="camShape" value="circle" checked><span>Redondo</span></label>
-            <label><input type="radio" name="camShape" value="square"><span>Quadrado</span></label>
-            <label><input type="radio" name="camShape" value="rect"><span>Retângulo</span></label>
+      <div class="pane" role="tabpanel" id="pane-gravacoes" data-pane="gravacoes" aria-labelledby="tab-gravacoes" hidden>
+        <section class="card recordings">
+          <div class="rec-head">
+            <h2>Gravações <button type="button" class="help-btn" data-help="gravacoes" aria-label="Ajuda: Gravações" title="Ajuda: Gravações">?</button></h2>
+            <button id="exportBtn" class="btn btn-ghost btn-sm" title="Configurações, lista de gravações e histórico de uso">Exportar histórico (JSON)</button>
           </div>
-        </div>
-        <label class="field">
-          <span>Tamanho <output id="camSizeOut" class="range-out"></output></span>
-          <input type="range" id="camSize" min="10" max="60" step="1" value="28">
-        </label>
-        <label class="field">
-          <span>Legenda abaixo da câmera (opcional)</span>
-          <input type="text" id="camCaption" maxlength="60" placeholder="Ex.: Seu nome · Cargo" autocomplete="off">
-        </label>
-
-        <label class="field">
-          <span>Plano de fundo</span>
-          <select id="camBg"></select>
-        </label>
-        <input type="file" id="camBgFile" accept="image/*" hidden>
-        <label class="field">
-          <span>Efeito</span>
-          <select id="camEffect"></select>
-        </label>
-        <label class="check">
-          <input type="checkbox" id="camMirror" checked>
-          <span>Espelhar imagem</span>
-        </label>
-        <p class="hint" id="camStatus" hidden></p>
-
-        <details class="advanced">
-          <summary>Opções avançadas</summary>
-          <p class="hint">
-            <strong>Janela flutuante:</strong> abre a câmera numa janela do navegador por cima de tudo, para você se ver
-            ou mostrar em outro programa. Ela sempre tem moldura e barra de título (limite do navegador).
-          </p>
-          <button id="floatBtn" class="btn btn-sm" disabled>Abrir janela flutuante</button>
-          <label class="check">
-            <input type="checkbox" id="camInVideo" checked>
-            <span>Desenhar a câmera dentro do vídeo</span>
-          </label>
-          <p class="hint">Desmarque só se for usar a janela flutuante gravando a tela inteira — senão a câmera aparece duas vezes.</p>
-        </details>
-      </section>
+          <p id="emptyList" class="hint">Nenhuma gravação ainda. Elas ficam guardadas neste navegador, mesmo se você recarregar ou fechar a página.</p>
+          <ul id="list" class="rec-list"></ul>
+          <p id="usage" class="hint"></p>
+        </section>
+      </div>
+      </div>
     </aside>
   </main>
 
@@ -323,6 +361,10 @@
           <li><strong>Parar:</strong> encerra e salva em <em>Gravações</em>.</li>
           <li><strong>Trocar tela:</strong> durante a gravação, pausa, deixa escolher outra tela, janela ou aba e continua <strong>no mesmo arquivo</strong>. Se você usa uma área recortada, desenhe a área de novo na tela nova. Se a proporção da tela nova for diferente, a imagem entra inteira, sem esticar, com faixas pretas nas sobras (ou na cor escolhida em <em>Cor fora da forma</em>).</li>
           <li><strong>Mic ligado / desligado:</strong> funciona também durante a gravação (tecla <kbd>M</kbd>).</li>
+          <li><strong>Maximizar</strong> (ícone de cantos): a prévia ocupa a janela toda, com o painel de opções ao lado. Clique de novo para voltar.</li>
+          <li><strong>Painel</strong> (ícone de janela dividida): mostra ou recolhe o painel de opções. Recolhido, sobra uma faixa de ícones: clique num deles para abrir aquela aba.</li>
+          <li><strong>Abas do painel:</strong> Área, Câmera, Áudio, Ajustes e Gravações. Clicar na aba aberta recolhe o painel. Um ponto rosa na aba Gravações avisa que há gravação nova.</li>
+          <li><strong>Tamanho:</strong> arraste a divisória entre a prévia e o painel para mudar a largura, e a alça embaixo da prévia para mudar a altura. Duplo clique volta ao padrão. Tudo fica salvo.</li>
           <li><strong>Marcar:</strong> durante a gravação, desenhe na prévia com caneta, laser, setas, formas e texto (tecla <kbd>D</kbd>). Veja <a href="#ajuda-marcar">Marcações</a>.</li>
         </ul>
         <div class="help-example"><strong>Exemplo:</strong> você está gravando os slides e quer mostrar um site. Clique em <strong>Trocar tela</strong>, escolha a aba do site e continue falando. Para voltar, clique em <strong>Trocar tela</strong> de novo e escolha os slides. No fim, sai um único vídeo.</div>
