@@ -1,0 +1,14 @@
+# Sobe o Gravador de telas em http://localhost:8080
+#   docker compose up -d --build
+# A porta fica presa ao 127.0.0.1: o navegador só libera tela, câmera e
+# microfone em https:// ou em localhost.
+services:
+  gravador:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: gravador-de-telas:local
+    container_name: gravador-de-telas
+    ports:
+      - "127.0.0.1:${PORTA:-8080}:8080"
+    restart: unless-stopped

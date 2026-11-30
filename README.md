@@ -23,12 +23,29 @@ Grave a tela, uma janela ou uma aba direto no navegador. Dá para incluir o áud
 
 ## Rodar localmente
 
-APIs de captura exigem `https://` ou `localhost`:
+O app é só arquivos estáticos (HTML, JS e CSS), sem build. O navegador só libera tela, câmera e microfone em `https://` ou em `localhost`, então rode no próprio computador e abra pelo `localhost`.
+
+**Precisa de:** Docker com o compose **ou** Python 3, e Chrome ou Edge no computador.
 
 ```sh
-python3 -m http.server 8080
-# abra http://localhost:8080
+# baixe e descompacte (ou git clone) e entre na pasta
+unzip gravador-de-telas-main.zip && cd gravador-de-telas-main
+
+./rodar.sh             # com Docker: sobe um nginx em http://localhost:8080 e abre o navegador
+                       # sem Docker: usa o servidor do Python na mesma porta
+./rodar.sh parar       # para o container
+PORTA=9000 ./rodar.sh  # outra porta
 ```
+
+Sem o script:
+
+```sh
+docker compose up -d --build     # http://localhost:8080 (docker compose down para parar)
+# ou
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+A infra fica em `docker-compose.yml` e `docker/` (Dockerfile com `nginx:1.27-alpine` e `nginx.conf`, que entrega `.mjs`, `.wasm` e `.webmanifest` com o tipo certo). A porta fica presa ao `127.0.0.1`. Para abrir de outra máquina da rede, coloque o app atrás de um HTTPS (proxy com certificado): sem ele, o navegador bloqueia a captura.
 
 ## Publicar
 
