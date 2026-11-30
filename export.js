@@ -81,10 +81,26 @@ export function initExport({ log = () => {} } = {}) {
     return { width, height, videoBps, audioBps, fps: s.fps, bytes: ((videoBps + audioBps) / 8) * src.duration * 1.02 };
   }
 
+  // Personalizado: cada item das listas mostra o tamanho que o arquivo teria com ele
+  // (mantendo as outras escolhas), para comparar antes de escolher.
+  const CUSTOM_KEYS = { format: 'fmt', res: 'res', quality: 'bpp', fps: 'fps' };
+  function labelOptions() {
+    const base = settings('custom');
+    for (const [sel, key] of Object.entries(CUSTOM_KEYS)) {
+      for (const o of ui[sel].options) {
+        o.dataset.label ??= o.text;
+        const val = key === 'fmt' ? fmtById(o.value) : Number(o.value);
+        const p = plan({ ...base, [key]: val });
+        o.text = p ? `${o.dataset.label} · ~${fmtSize(p.bytes)}` : o.dataset.label;
+      }
+    }
+  }
+
   function refresh() {
     const which = preset();
     ui.custom.hidden = which !== 'custom';
     if (!src) return;
+    labelOptions();
     ui.est.original.textContent = fmtSize(src.size);
     for (const k of ['small', 'tiny', 'medium', 'custom']) {
       const p = plan(settings(k));
