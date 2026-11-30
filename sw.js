@@ -3,7 +3,7 @@
 importScripts('version.js');
 const CACHE = `gravador-de-telas-${self.APP_VERSION}`;
 // libs/mediapipe (~11 MB) não entra aqui: é guardado no cache só quando o usuário usa um fundo.
-const ASSETS = ['./', 'index.html', 'styles.css', 'version.js', 'app.js', 'annotate.js', 'view.js', 'camera-fx.js', 'storage.js', 'manifest.webmanifest', 'assets/logo.svg', 'assets/logo.png'];
+const ASSETS = ['./', 'index.html', 'styles.css', 'version.js', 'app.js', 'annotate.js', 'view.js', 'export.js', 'camera-fx.js', 'storage.js', 'manifest.webmanifest', 'assets/logo.svg', 'assets/logo.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

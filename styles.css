@@ -545,3 +545,35 @@ kbd {
   .help-table td:first-child { width: 42%; }
   #helpBtn { padding-inline: 12px; }
 }
+
+/* ---------- Baixar: original ou versão menor ---------- */
+.size-estimate { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.export-dialog {
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow);
+}
+.export-dialog::backdrop { background: rgb(10 8 30 / 55%); backdrop-filter: blur(3px); }
+.export-form { display: grid; gap: 14px; padding: 18px 20px 20px; }
+.export-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.export-head h2 { margin: 0; font-size: 18px; }
+.export-file { margin: -6px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.export-file strong { color: var(--text); margin-right: 6px; }
+.export-presets { display: grid; gap: 6px; }
+.preset {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--btn);
+}
+.preset:hover { background: var(--btn-hover); }
+.preset:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.preset:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.preset input { accent-color: var(--accent); margin: 0; }
+.preset span { flex: 1; display: grid; gap: 1px; }
+.preset small { color: var(--muted); font-size: 12.5px; }
+.preset em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
+.export-custom { padding: 4px 2px 0; }
+.export-progress { display: grid; gap: 6px; font-size: 13px; }
+.export-progress .bar { height: 8px; border-radius: 99px; background: var(--btn); overflow: hidden; }
+.export-progress .bar i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .2s; }
+.export-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.rec-head .btn-sm + .btn-sm { margin-left: -4px; }

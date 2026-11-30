@@ -2,6 +2,7 @@
 import { createCameraProcessor, drawCameraOverlay, cameraBox, EFFECTS, BACKGROUNDS } from './camera-fx.js';
 import { createAnnotator, TOOLS, COLORS } from './annotate.js';
 import { initView } from './view.js';
+import { initExport } from './export.js';
 import { loadSettings, saveSettings, kv, recordings, chunks, log, allLogs, usage, askPersistent } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -49,6 +50,8 @@ const el = {
   micLabel: $('#micLabel'),
   format: $('#format'),
   quality: $('#quality'),
+  resolution: $('#resolution'),
+  sizeEstimate: $('#sizeEstimate'),
   fps: $('#fps'),
   useCountdown: $('#useCountdown'),
   list: $('#list'),
@@ -81,17 +84,32 @@ const el = {
 };
 
 const view = initView(); // abas do painel, largura, altura da prévia, maximizado
+const exporter = initExport({ log: (...a) => log(...a) }); // Baixar: original ou versão menor
 
-// Formatos em ordem de preferência. MP4 abre em qualquer player/editor;
-// o WebM gerado pelo MediaRecorder não traz duração e alguns players não deixam avançar.
+// Formatos de saída. Cada rótulo tem variantes em ordem de preferência; aparece a primeira que
+// o navegador aceitar. "eff" = bits necessários em relação ao H.264 para a mesma nitidez:
+// AV1/HEVC/VP9 comprimem melhor, então o arquivo sai menor sem perder qualidade.
+// MP4 abre em qualquer player/editor; o WebM do MediaRecorder não traz duração e alguns players não deixam avançar.
 const FORMATS = [
-  { label: 'MP4 (mais compatível)', mime: 'video/mp4;codecs=avc1,opus', ext: 'mp4' },
-  { label: 'MP4 (mais compatível)', mime: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4' },
-  { label: 'MP4 (mais compatível)', mime: 'video/mp4', ext: 'mp4' },
-  { label: 'WebM', mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
-  { label: 'WebM', mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
-  { label: 'WebM', mime: 'video/webm', ext: 'webm' },
+  { label: 'MP4 · H.264 (mais compatível)', mime: 'video/mp4;codecs=avc1,opus', ext: 'mp4', eff: 1 },
+  { label: 'MP4 · H.264 (mais compatível)', mime: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4', eff: 1 },
+  { label: 'MP4 · H.264 (mais compatível)', mime: 'video/mp4', ext: 'mp4', eff: 1 },
+  { label: 'MP4 · HEVC/H.265 (menor, players recentes)', mime: 'video/mp4;codecs=hvc1,mp4a.40.2', ext: 'mp4', eff: 0.7 },
+  { label: 'MP4 · HEVC/H.265 (menor, players recentes)', mime: 'video/mp4;codecs=hvc1,opus', ext: 'mp4', eff: 0.7 },
+  { label: 'MP4 · AV1 (bem menor)', mime: 'video/mp4;codecs=av01,opus', ext: 'mp4', eff: 0.6 },
+  { label: 'MP4 · AV1 (bem menor)', mime: 'video/mp4;codecs=av01,mp4a.40.2', ext: 'mp4', eff: 0.6 },
+  { label: 'WebM · VP9 (menor)', mime: 'video/webm;codecs=vp9,opus', ext: 'webm', eff: 0.7 },
+  { label: 'WebM · AV1 (bem menor)', mime: 'video/webm;codecs=av01,opus', ext: 'webm', eff: 0.6 },
+  { label: 'WebM · VP8 (leve de processar)', mime: 'video/webm;codecs=vp8,opus', ext: 'webm', eff: 1.1 },
+  { label: 'WebM · VP8 (leve de processar)', mime: 'video/webm', ext: 'webm', eff: 1.1 },
+  { label: 'Só áudio · M4A (AAC)', mime: 'audio/mp4;codecs=mp4a.40.2', ext: 'm4a', audioOnly: true },
+  { label: 'Só áudio · M4A (AAC)', mime: 'audio/mp4', ext: 'm4a', audioOnly: true },
+  { label: 'Só áudio · OGG (Opus)', mime: 'audio/ogg;codecs=opus', ext: 'ogg', audioOnly: true },
+  { label: 'Só áudio · WebM (Opus)', mime: 'audio/webm;codecs=opus', ext: 'webm', audioOnly: true },
 ];
+const AUDIO_BPS = 128000;
+const extFor = (type) => (type.startsWith('audio/mp4') ? 'm4a' : type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm');
+const currentFormat = () => FORMATS.find((f) => f.mime === el.format.value) ?? { mime: '', ext: 'webm', eff: 1 };
 
 const state = {
   phase: 'idle', // idle | preparing | selecting | countdown | recording | paused
@@ -166,7 +184,11 @@ const isOk = (mime) => !!window.MediaRecorder?.isTypeSupported?.(mime);
 const available = FORMATS.filter(
   (f, i, arr) => isOk(f.mime) && arr.findIndex((o) => o.label === f.label && isOk(o.mime)) === i,
 );
-for (const f of available) el.format.add(new Option(f.label, f.mime));
+{
+  const groups = { video: Object.assign(document.createElement('optgroup'), { label: 'Vídeo' }), audio: Object.assign(document.createElement('optgroup'), { label: 'Só áudio (sem imagem)' }) };
+  for (const f of available) groups[f.audioOnly ? 'audio' : 'video'].append(new Option(f.label, f.mime));
+  for (const g of Object.values(groups)) if (g.children.length) el.format.append(g);
+}
 if (!available.length) el.format.add(new Option('Padrão do navegador', ''));
 
 // ---------- áudio ----------
@@ -544,10 +566,12 @@ function pixelRect(sel, W, H) {
   return { sx, sy, sw, sh };
 }
 
-// Tamanho final do vídeo recortado (limitado a 4K).
+// Tamanho final do vídeo recortado: limitado a 4K e à "Resolução do vídeo" escolhida
+// (o lado menor: "720p" = 720 px de altura numa tela deitada).
 function outputSize(sel, W, H) {
   const { sw, sh } = pixelRect(sel, W, H);
-  const k = Math.min(1, 3840 / sw, 2160 / sh);
+  const budget = Number(el.resolution.value);
+  const k = Math.min(1, 3840 / sw, 2160 / sh, budget ? budget / Math.min(sw, sh) : 1);
   return { width: even(sw * k), height: even(sh * k) };
 }
 
@@ -711,11 +735,28 @@ function composeTrack(srcTrack, sel, bg, fps, overlay) {
   };
 }
 
+// Estimativa de MB por minuto com as opções atuais (para a tela inteira deste monitor).
+const fmtMB = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+function updateEstimate() {
+  const f = currentFormat();
+  const fps = Number(el.fps.value);
+  if (f.audioOnly) {
+    el.sizeEstimate.textContent = `Só áudio: cerca de ${fmtMB((AUDIO_BPS / 8) * 60)} por minuto.`;
+    return;
+  }
+  const W = Math.round(screen.width * devicePixelRatio);
+  const H = Math.round(screen.height * devicePixelRatio);
+  const out = outputSize(FULL, W, H);
+  const perMin = ((bitrateFor(out.width, out.height, fps, f.eff ?? 1) + AUDIO_BPS) / 8) * 60;
+  el.sizeEstimate.textContent = `Tela inteira deste monitor: vídeo ${out.width}×${out.height}, até ~${fmtMB(perMin)} por minuto. Área recortada gera menos.`;
+}
+for (const c of [el.format, el.quality, el.resolution, el.fps]) c.addEventListener('change', updateEstimate);
+
 // Bitrate proporcional ao tamanho do vídeo: o valor de "qualidade" é bits por pixel por quadro.
 // Ex.: Alta (0,2) → 1080p30 ≈ 12 Mbps; 1440p30 ≈ 22 Mbps; uma área 600×400 ≈ 1,4 Mbps.
-function bitrateFor(width, height, fps) {
+function bitrateFor(width, height, fps, eff = 1) {
   const bpp = Number(el.quality.value);
-  return Math.round(Math.min(40e6, Math.max(1e6, width * height * fps * bpp)));
+  return Math.round(Math.min(40e6, Math.max(250e3, width * height * fps * bpp * eff)));
 }
 
 // ---------- gravação ----------
@@ -850,12 +891,18 @@ async function startRecording() {
   el.placeholder.hidden = true;
 
   const mime = el.format.value;
-  state.format = FORMATS.find((f) => f.mime === mime) ?? { mime: '', ext: 'webm' };
+  state.format = currentFormat();
+  const audioOnly = !!state.format.audioOnly;
+  if (audioOnly && !state.micNode && !state.displayStream.getAudioTracks().length) {
+    showAlert('Formato “Só áudio”, mas sem microfone nem áudio da tela: o arquivo vai sair mudo. Ligue o microfone (botão Mic ou tecla M).', 'warn');
+  }
+  // Só áudio: grava só a faixa de som (a prévia continua mostrando a tela).
+  const recStream = audioOnly ? new MediaStream(state.mixer.dest.stream.getAudioTracks()) : stream;
   try {
-    state.recorder = new MediaRecorder(stream, {
+    state.recorder = new MediaRecorder(recStream, {
       ...(mime && { mimeType: mime }),
-      videoBitsPerSecond: bitrateFor(out.width, out.height, Math.min(fps, frameRate || fps)),
-      audioBitsPerSecond: 128000,
+      ...(!audioOnly && { videoBitsPerSecond: bitrateFor(out.width, out.height, Math.min(fps, frameRate || fps), state.format.eff) }),
+      audioBitsPerSecond: AUDIO_BPS,
       // Quadro-chave a cada 2 s: em tela parada o encoder quase não gera quadros-chave, e o MP4
       // só entrega pedaços neles — sem isso, salvar durante a gravação (recuperação) não funciona.
       videoKeyFrameIntervalDuration: 2000,
@@ -958,9 +1005,9 @@ function stopRecording() {
 
 function finalize() {
   const duration = state.elapsedMs;
-  const type = state.recorder.mimeType || state.format.mime || 'video/webm';
+  const type = state.recorder.mimeType || state.format.mime || (state.format.audioOnly ? 'audio/webm' : 'video/webm');
   const blob = new Blob(state.chunks, { type });
-  const ext = type.includes('mp4') ? 'mp4' : state.format.ext;
+  const ext = extFor(type);
   const { recId: id, pendingWrites } = state;
   const release = state.releaseLock ?? (() => {}); // só solta a trava depois de salvar
   state.releaseLock = null;
@@ -1004,7 +1051,7 @@ function setPhase(phase) {
   el.recBadge.hidden = !(phase === 'recording' || phase === 'paused');
   el.recBadge.classList.toggle('paused', phase === 'paused');
   el.recLabel.textContent = phase === 'paused' ? 'PAUSADO' : 'REC';
-  for (const c of [el.sysAudio, el.micAudio, el.format, el.quality, el.fps, el.useCountdown, el.bg, ...el.areaRadios]) c.disabled = busy;
+  for (const c of [el.sysAudio, el.micAudio, el.format, el.quality, el.resolution, el.fps, el.useCountdown, el.bg, ...el.areaRadios]) c.disabled = busy;
   updateMicBtn();
   layoutBubble();
   document.title = phase === 'recording' ? '● Gravando — Gravador de telas' : 'Gravador de telas';
@@ -1030,18 +1077,19 @@ function addRecording(rec, saved = true) {
     info.textContent = [when, rec.duration ? fmtTime(rec.duration) : null, dims, fmtSize(rec.size), ...tags]
       .filter(Boolean).join(' · ');
   };
-  render(rec.width ? `${rec.width}×${rec.height}` : null);
+  render(rec.width ? `${rec.width}×${rec.height}` : rec.type?.startsWith('audio/') ? 'só áudio' : null);
   li.querySelector('video').addEventListener('loadedmetadata', async (e) => {
     const { videoWidth: width, videoHeight: height } = e.target;
-    render(`${width}×${height}`);
+    render(width ? `${width}×${height}` : 'só áudio');
     if (saved && !rec.width && width) { // guarda as dimensões para o histórico
       Object.assign(rec, { width, height });
       recordings.put(rec).catch(() => {});
     }
   }, { once: true });
   const a = li.querySelector('.rec-download');
-  a.href = url;
+  a.href = url; // clique com o botão direito → "Salvar link como" continua baixando o original
   a.download = rec.name;
+  a.addEventListener('click', (e) => { e.preventDefault(); exporter.open(rec.blob, rec.name); });
   li.querySelector('.rec-delete').addEventListener('click', async () => {
     if (!confirm('Excluir esta gravação? Ela será apagada deste navegador e não poderá ser recuperada.')) return;
     try { await recordings.del(rec.id); } catch { /* não estava salva */ }
@@ -1091,7 +1139,7 @@ async function loadRecordings() {
         const blob = new Blob(parts, { type });
         await recordings.put({
           id, blob, type, size: blob.size, recovered: true,
-          name: meta.name || `gravacao-recuperada-${id}.${type.includes('mp4') ? 'mp4' : 'webm'}`,
+          name: meta.name || `gravacao-recuperada-${id}.${extFor(type)}`,
           created: meta.created || Date.now(), duration: 0,
         });
         log('gravação recuperada', { id, nome: meta.name, pedacos: parts.length });
@@ -1581,12 +1629,20 @@ window.addEventListener('keydown', (e) => {
   setMic(!micOn());
 });
 el.exportBtn.addEventListener('click', exportJson);
+// Reduzir um vídeo do computador (não precisa ter sido gravado aqui).
+$('#openVideoBtn').addEventListener('click', () => $('#openVideoFile').click());
+$('#openVideoFile').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (file) exporter.open(file, file.name);
+});
 
 // ---------- ajuda ----------
 // "?" de cada parte abre um balão com o resumo (o .help-short da seção do guia);
 // "Ajuda" no topo (ou ? / F1) abre o guia completo. Um texto só, nos dois lugares.
 
-function helpDialogOpen() { return !!document.querySelector('#helpDialog')?.open; }
+// Ajuda ou janela Baixar aberta: os atalhos de tecla (M, D...) ficam desligados.
+function helpDialogOpen() { return !!document.querySelector('#helpDialog')?.open || !!document.querySelector('#exportDialog')?.open; }
 
 const help = {
   dialog: $('#helpDialog'),
@@ -1665,7 +1721,7 @@ window.addEventListener('keydown', (e) => {
 
 const FIELDS = {
   sysAudio: 'checked', micAudio: 'checked', useCountdown: 'checked', camMirror: 'checked',
-  format: 'value', quality: 'value', fps: 'value', bg: 'value',
+  format: 'value', quality: 'value', resolution: 'value', fps: 'value', bg: 'value',
   camBg: 'value', camEffect: 'value', camSize: 'value', camCaption: 'value', camInVideo: 'checked',
 };
 
@@ -1743,6 +1799,7 @@ function showVersion() {
   el.bgField.hidden = !['circle', 'lasso'].includes(areaMode());
   document.querySelector('#audioHint').hidden = !el.sysAudio.checked;
   readCamLayout();
+  updateEstimate();
   updateMicBtn();
   refreshDevices();
   loadRecordings();

@@ -17,7 +17,8 @@ Grave a tela, uma janela ou uma aba direto no navegador. Dá para incluir o áud
 - **Trocar tela durante a gravação:** o botão **Trocar tela** pausa, deixa escolher outra tela, janela ou aba e continua no mesmo arquivo. Se a área for recortada, você marca a área de novo na tela nova. Telas de proporção diferente entram inteiras, sem esticar, com faixas nas sobras.
 - **Tudo fica salvo no navegador:** configurações, gravações e histórico continuam lá depois de recarregar. Se a página fechar no meio de uma gravação, o vídeo é **recuperado**. O botão "Exportar histórico (JSON)" baixa configurações, lista de gravações e log de uso.
 - **Fundo e efeitos da câmera:** desfoque leve ou forte, fundos prontos (estúdio, pôr do sol, oceano, luzes, verde chroma key), sua própria imagem e filtros (P&B, noir, sépia, vintage, cores vivas, quente, frio, mais claro). Dá para trocar durante a gravação. O recorte usa o [MediaPipe Selfie Segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter) (Apache-2.0), que fica em `libs/mediapipe` e roda localmente.
-- Qualidade (bitrate) e 30/60 fps configuráveis
+- **Formato e tamanho do arquivo:** MP4 (H.264, HEVC, AV1), WebM (VP9, AV1, VP8) ou **só áudio** (M4A, WebM), conforme o navegador suporte. Resolução (original, 1440p, 1080p, 720p, 480p), qualidade (mínima a máxima) e 15/24/30/60 fps, com estimativa de MB por minuto.
+- **Baixar menor para compartilhar:** no botão **Baixar**, escolha o original ou uma versão menor (720p, 480p, 1080p ou personalizada, em outro formato ou só o áudio), com o tamanho aproximado de cada opção. Também dá para reduzir um vídeo do computador. A conversão roda localmente com o [Mediabunny](https://mediabunny.dev) (MPL-2.0), em `libs/mediabunny`.
 - **Ajuda dentro do app:** um botão **?** em cada parte mostra um resumo rápido. O botão **Ajuda** no topo (ou as teclas **?** e **F1**) abre o guia completo, com passo a passo, exemplos, receitas prontas, atalhos e problemas comuns.
 - Várias gravações, cada uma com prévia, botão de baixar e botão de excluir
 - A gravação para sozinha quando você clica em "Parar compartilhamento" no navegador
@@ -68,4 +69,4 @@ A versão publicada aparece ao lado do nome do app (`version.js`, gerado pelo sc
 
 ## Licença
 
-[MIT](LICENSE): você pode usar, copiar, alterar e redistribuir, inclusive para uso comercial, **desde que mantenha o aviso de autoria com a fonte original** (https://github.com/soaresnetoh/gravador-de-telas). O MediaPipe, em `libs/mediapipe`, segue a licença Apache-2.0.
+[MIT](LICENSE): você pode usar, copiar, alterar e redistribuir, inclusive para uso comercial, **desde que mantenha o aviso de autoria com a fonte original** (https://github.com/soaresnetoh/gravador-de-telas). O MediaPipe, em `libs/mediapipe`, segue a licença Apache-2.0, e o Mediabunny, em `libs/mediabunny`, a MPL-2.0.

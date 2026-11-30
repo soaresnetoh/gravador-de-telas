@@ -273,31 +273,49 @@
             <label class="field">
               <span>Quadros por segundo</span>
               <select id="fps">
+                <option value="15">15 fps (menor)</option>
+                <option value="24">24 fps</option>
                 <option value="30" selected>30 fps</option>
-                <option value="60">60 fps</option>
+                <option value="60">60 fps (movimento suave)</option>
               </select>
             </label>
           </div>
-          <label class="field">
-            <span>Qualidade</span>
-            <select id="quality">
-              <option value="0.06">Leve (arquivo pequeno)</option>
-              <option value="0.12">Normal</option>
-              <option value="0.2" selected>Alta (texto nítido)</option>
-              <option value="0.35">Máxima</option>
-            </select>
-          </label>
+          <div class="field-grid">
+            <label class="field">
+              <span>Resolução do vídeo</span>
+              <select id="resolution">
+                <option value="0" selected>Original</option>
+                <option value="1440">Até 1440p</option>
+                <option value="1080">Até 1080p</option>
+                <option value="720">Até 720p</option>
+                <option value="480">Até 480p (bem menor)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Qualidade</span>
+              <select id="quality">
+                <option value="0.03">Mínima (bem menor)</option>
+                <option value="0.06">Leve</option>
+                <option value="0.12" selected>Normal</option>
+                <option value="0.2">Alta (texto nítido)</option>
+                <option value="0.35">Máxima (maior)</option>
+              </select>
+            </label>
+          </div>
+          <p class="size-estimate" id="sizeEstimate" aria-live="polite"></p>
           <label class="check">
             <input type="checkbox" id="useCountdown" checked>
             <span>Contagem regressiva de 3 s</span>
           </label>
-          <p class="hint">A qualidade se ajusta ao tamanho da tela ou da área. Em Alta, 1080p usa até ~90 MB por minuto.</p>
+          <p class="hint">Para um arquivo menor, baixe primeiro a <strong>resolução</strong> (720p já serve para a maioria dos vídeos de tela), depois a <strong>qualidade</strong> e os <strong>quadros por segundo</strong>. Tela parada gera menos que a estimativa.</p>
         </section>
       </div>
       <div class="pane" role="tabpanel" id="pane-gravacoes" data-pane="gravacoes" aria-labelledby="tab-gravacoes" hidden>
         <section class="card recordings">
           <div class="rec-head">
             <h2>Gravações <button type="button" class="help-btn" data-help="gravacoes" aria-label="Ajuda: Gravações" title="Ajuda: Gravações">?</button></h2>
+            <button id="openVideoBtn" class="btn btn-ghost btn-sm" title="Abrir um vídeo do computador para baixar numa versão menor ou em outro formato">Reduzir um vídeo…</button>
+            <input type="file" id="openVideoFile" accept="video/*,audio/*,.mkv,.mov" hidden>
             <button id="exportBtn" class="btn btn-ghost btn-sm" title="Configurações, lista de gravações e histórico de uso">Exportar histórico (JSON)</button>
           </div>
           <p id="emptyList" class="hint">Nenhuma gravação ainda. Elas ficam guardadas neste navegador, mesmo se você recarregar ou fechar a página.</p>
@@ -431,22 +449,26 @@
       </section>
 
       <section id="ajuda-config">
-        <h3>Configurações</h3>
-        <p class="help-short">Escolha o <strong>formato</strong> (MP4 é o mais compatível), os <strong>quadros por segundo</strong> (30 ou 60), a <strong>qualidade</strong> e se haverá <strong>contagem regressiva</strong> antes de gravar.</p>
+        <h3>Configurações (formato e tamanho do arquivo)</h3>
+        <p class="help-short">Escolha o <strong>formato</strong>, a <strong>resolução</strong>, a <strong>qualidade</strong> e os <strong>quadros por segundo</strong>. Embaixo aparece quantos MB por minuto o vídeo vai ocupar. Para um arquivo menor, baixe primeiro a resolução. E na hora de baixar dá para gerar uma versão menor de qualquer gravação.</p>
         <ul>
-          <li><strong>Formato:</strong> <em>MP4</em> abre na maioria dos players e editores de vídeo. <em>WebM</em> é uma alternativa quando o navegador não oferece MP4. Se algum aplicativo recusar o arquivo, converta-o num editor ou conversor de vídeo.</li>
-          <li><strong>Quadros por segundo:</strong> 30 fps basta para telas com texto. Use 60 fps para jogos, animações e rolagem rápida.</li>
-          <li><strong>Qualidade:</strong> <em>Leve</em> gera um arquivo pequeno, <em>Normal</em> fica no meio, <em>Alta</em> deixa o texto nítido (recomendada) e <em>Máxima</em> é para detalhe fino. A qualidade se ajusta sozinha ao tamanho da tela ou da área.</li>
+          <li><strong>Formato:</strong> <em>MP4 · H.264</em> abre em qualquer player, editor e celular (recomendado para compartilhar). <em>AV1</em>, <em>HEVC</em> e <em>VP9</em> geram arquivos <strong>menores com a mesma nitidez</strong>, mas players antigos podem não abrir. <em>Só áudio</em> grava só o som (microfone e/ou áudio da tela), num arquivo bem pequeno. A lista mostra só o que o seu navegador consegue gravar.</li>
+          <li><strong>Resolução do vídeo:</strong> <em>Original</em> grava a tela no tamanho real. <em>Até 1080p / 720p / 480p</em> reduz a imagem (o lado menor fica com no máximo esse tamanho). 720p deixa o texto legível com um arquivo várias vezes menor que uma tela 4K.</li>
+          <li><strong>Qualidade:</strong> de <em>Mínima</em> (menor arquivo) a <em>Máxima</em> (detalhe fino). <em>Normal</em> serve para a maioria dos vídeos de tela.</li>
+          <li><strong>Quadros por segundo:</strong> 15 fps já basta para apresentações e planilhas. 30 fps para uso geral; 60 fps para jogos, animações e rolagem rápida.</li>
+          <li><strong>Estimativa:</strong> considera a tela inteira deste monitor. Uma área recortada ou uma tela parada geram menos.</li>
           <li><strong>Contagem regressiva de 3 s:</strong> dá tempo de se preparar.</li>
         </ul>
-        <div class="help-example"><strong>Exemplos:</strong> para um tutorial de planilha ou código, use MP4, 30 fps e Alta (cerca de 90 MB por minuto em 1080p). Para jogo ou animação, MP4, 60 fps e Máxima. Para enviar por mensagem ou e‑mail, MP4, 30 fps e Leve, de preferência com uma área recortada.</div>
+        <div class="help-example"><strong>Exemplos:</strong> tutorial para enviar por WhatsApp: MP4 · H.264, Até 720p, Normal, 30 fps (cerca de 15 MB por minuto). Aula longa para guardar: MP4 · AV1, Até 1080p, Normal. Podcast ou narração: Só áudio · M4A (cerca de 1 MB por minuto).</div>
       </section>
 
       <section id="ajuda-gravacoes">
         <h3>Gravações e histórico</h3>
-        <p class="help-short">As gravações ficam guardadas <strong>neste navegador</strong>, mesmo se você recarregar a página. Baixe as importantes. Se a página fechar no meio, o vídeo é <strong>recuperado</strong>.</p>
+        <p class="help-short">As gravações ficam guardadas <strong>neste navegador</strong>, mesmo se você recarregar a página. Ao <strong>baixar</strong>, dá para escolher o original ou uma <strong>versão menor</strong> para compartilhar. Se a página fechar no meio, o vídeo é <strong>recuperado</strong>.</p>
         <ul>
           <li>Cada gravação tem prévia, botão de <strong>baixar</strong> e botão de <strong>excluir</strong>. Embaixo da lista aparece quanto espaço está sendo usado.</li>
+          <li><strong>Baixar menor para compartilhar:</strong> ao clicar em <strong>Baixar</strong>, escolha <em>Original</em> (como foi gravado) ou uma versão menor: <em>Pequeno</em> (720p, para WhatsApp e e-mail), <em>Mínimo</em> (480p), <em>Médio</em> (1080p) ou <em>Personalizado</em> (formato, resolução, qualidade e fps, inclusive só o áudio). Cada opção mostra o tamanho aproximado. A conversão roda no seu computador, sem enviar nada, e o original continua guardado.</li>
+          <li><strong>Reduzir um vídeo…:</strong> abre um vídeo do computador (mesmo que não tenha sido gravado aqui) para baixar numa versão menor ou em outro formato.</li>
           <li><strong>Recuperação:</strong> se o navegador ou a página fechar durante a gravação, o vídeo aparece na lista marcado como <em>recuperada</em> quando você abrir de novo. Os últimos segundos antes de fechar podem faltar.</li>
           <li>Se aparecer <em>não salva — baixe antes de fechar</em>, o navegador não conseguiu guardar o vídeo (falta de espaço ou janela anônima): baixe-o antes de fechar a página.</li>
           <li><strong>Exportar histórico (JSON):</strong> baixa as configurações, a lista de gravações e o registro de uso, que serve para tirar dúvidas ou fazer backup.</li>
@@ -513,6 +535,67 @@
       <canvas id="selCanvas"></canvas>
     </div>
   </div>
+
+  <!-- Baixar: original ou uma versão menor/convertida para compartilhar -->
+  <dialog id="exportDialog" class="export-dialog" aria-labelledby="exportTitle">
+    <form method="dialog" class="export-form">
+      <div class="export-head">
+        <h2 id="exportTitle">Baixar vídeo</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="export-file"><strong id="exportName"></strong><span id="exportInfo"></span></p>
+
+      <div class="export-presets" role="radiogroup" aria-label="Como baixar">
+        <label class="preset"><input type="radio" name="exportPreset" value="original" checked>
+          <span><strong>Original</strong><small>Como foi gravado, sem converter</small></span><em data-est="original"></em></label>
+        <label class="preset"><input type="radio" name="exportPreset" value="small">
+          <span><strong>Pequeno</strong><small>720p, para WhatsApp, e-mail e chamados</small></span><em data-est="small"></em></label>
+        <label class="preset"><input type="radio" name="exportPreset" value="tiny">
+          <span><strong>Mínimo</strong><small>480p, o menor arquivo possível com texto legível</small></span><em data-est="tiny"></em></label>
+        <label class="preset"><input type="radio" name="exportPreset" value="medium">
+          <span><strong>Médio</strong><small>1080p, boa nitidez com tamanho menor</small></span><em data-est="medium"></em></label>
+        <label class="preset"><input type="radio" name="exportPreset" value="custom">
+          <span><strong>Personalizado</strong><small>Escolha formato, resolução e qualidade</small></span><em data-est="custom"></em></label>
+      </div>
+
+      <div id="exportCustom" class="field-grid export-custom" hidden>
+        <label class="field"><span>Formato</span><select id="exFormat"></select></label>
+        <label class="field"><span>Resolução</span>
+          <select id="exRes">
+            <option value="0">Manter</option>
+            <option value="1080">Até 1080p</option>
+            <option value="720" selected>Até 720p</option>
+            <option value="480">Até 480p</option>
+            <option value="360">Até 360p</option>
+          </select></label>
+        <label class="field"><span>Qualidade</span>
+          <select id="exQuality">
+            <option value="0.03">Mínima</option>
+            <option value="0.06" selected>Leve</option>
+            <option value="0.12">Normal</option>
+            <option value="0.2">Alta</option>
+          </select></label>
+        <label class="field"><span>Quadros por segundo</span>
+          <select id="exFps">
+            <option value="0">Manter</option>
+            <option value="30">30 fps</option>
+            <option value="24">24 fps</option>
+            <option value="15">15 fps</option>
+          </select></label>
+      </div>
+
+      <p id="exportNote" class="hint" hidden></p>
+      <div id="exportProgress" class="export-progress" hidden>
+        <div class="bar"><i id="exportBar"></i></div>
+        <span id="exportStatus" aria-live="polite"></span>
+      </div>
+
+      <div class="export-actions">
+        <button type="button" class="btn btn-ghost" data-close id="exportCancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="exportGo">Baixar</button>
+      </div>
+    </form>
+  </dialog>
 
   <template id="itemTpl">
     <li class="rec-item">
