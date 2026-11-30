@@ -58,6 +58,36 @@
               <button id="camCancel" class="btn">Cancelar</button>
             </div>
           </div>
+          <!-- Marcações: desenhe aqui por cima da prévia; tudo entra no vídeo -->
+          <div id="annLayer" class="ann-layer" data-tool="pen" hidden></div>
+          <div id="annBar" class="ann-bar" role="toolbar" aria-label="Marcações" hidden>
+            <div class="ann-group" role="group" aria-label="Ferramenta">
+              <button type="button" class="ann-tool" data-tool="pen" title="Caneta (P)" aria-label="Caneta"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="highlighter" title="Marca-texto (H)" aria-label="Marca-texto"><svg viewBox="0 0 24 24"><path d="M9 15l-3 3v2h4l3-3M9 15l7-11 4 4-11 7zM4 21h16"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="laser" title="Ponteiro laser: rastro que some na hora (L)" aria-label="Ponteiro laser"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="3"/><path d="M3 21c3-1 5-4 7-7s4-5 5-6" stroke-dasharray="2 3"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="line" title="Linha — Shift trava em 45° (I)" aria-label="Linha"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="arrow" title="Seta — Shift trava em 45° (A)" aria-label="Seta"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="rect" title="Retângulo — Shift faz quadrado (R)" aria-label="Retângulo"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="ellipse" title="Elipse — Shift faz círculo (O)" aria-label="Elipse"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="text" title="Texto: clique onde quer escrever (T)" aria-label="Texto"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+              <button type="button" class="ann-tool" data-tool="eraser" title="Borracha: clique ou arraste sobre a marca (E)" aria-label="Borracha"><svg viewBox="0 0 24 24"><path d="M8 20h12M5 15l9-9 5 5-8 8H8l-3-3a1 1 0 0 1 0-1z"/></svg></button>
+            </div>
+            <span class="ann-sep"></span>
+            <div id="annColors" class="ann-group" role="group" aria-label="Cor (C troca)"></div>
+            <span class="ann-sep"></span>
+            <div class="ann-group" role="group" aria-label="Espessura">
+              <button type="button" class="ann-size" data-size="1" title="Fino (1)" aria-label="Fino"><i style="--d:4px"></i></button>
+              <button type="button" class="ann-size" data-size="2" title="Médio (2)" aria-label="Médio"><i style="--d:8px"></i></button>
+              <button type="button" class="ann-size" data-size="3" title="Grosso (3)" aria-label="Grosso"><i style="--d:13px"></i></button>
+            </div>
+            <span class="ann-sep"></span>
+            <button type="button" id="annFade" class="ann-tool" aria-pressed="false" title="Some sozinho: as próximas marcas desaparecem 3 s depois de desenhadas (S)" aria-label="Some sozinho"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></button>
+            <button type="button" id="annUndo" class="ann-tool" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+            <button type="button" id="annRedo" class="ann-tool" title="Refazer (Ctrl+Shift+Z ou Ctrl+Y)" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+            <button type="button" id="annClear" class="ann-tool" title="Apagar todas as marcas (Delete)" aria-label="Apagar todas"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+            <button type="button" id="annFull" class="ann-tool" title="Prévia em tela cheia (F) — ideal com um segundo monitor" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+            <button type="button" id="annClose" class="ann-tool" title="Parar de marcar (Esc ou D)" aria-label="Parar de marcar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          </div>
           <div id="countdown" class="countdown" hidden></div>
           <div id="recBadge" class="rec-badge" hidden>
             <span class="dot"></span><span id="recLabel">REC</span>
@@ -79,6 +109,10 @@
             <svg class="mic-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
             <svg class="mic-off" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>
             <span id="micLabel">Mic desligado</span>
+          </button>
+          <button id="annBtn" class="btn btn-ann" aria-pressed="false" disabled title="Desenhar e marcar sobre a gravação (tecla D)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/></svg>
+            Marcar
           </button>
           <button type="button" class="help-btn" data-help="controles" aria-label="Ajuda: Gravar e controles" title="Ajuda: Gravar e controles">?</button>
         </div>
@@ -255,6 +289,7 @@
       <a href="#ajuda-controles">Controles</a>
       <a href="#ajuda-area">Área</a>
       <a href="#ajuda-camera">Câmera</a>
+      <a href="#ajuda-marcar">Marcações</a>
       <a href="#ajuda-audio">Áudio</a>
       <a href="#ajuda-config">Configurações</a>
       <a href="#ajuda-gravacoes">Gravações</a>
@@ -288,6 +323,7 @@
           <li><strong>Parar:</strong> encerra e salva em <em>Gravações</em>.</li>
           <li><strong>Trocar tela:</strong> durante a gravação, pausa, deixa escolher outra tela, janela ou aba e continua <strong>no mesmo arquivo</strong>. Se você usa uma área recortada, desenhe a área de novo na tela nova. Se a proporção da tela nova for diferente, a imagem entra inteira, sem esticar, com faixas pretas nas sobras (ou na cor escolhida em <em>Cor fora da forma</em>).</li>
           <li><strong>Mic ligado / desligado:</strong> funciona também durante a gravação (tecla <kbd>M</kbd>).</li>
+          <li><strong>Marcar:</strong> durante a gravação, desenhe na prévia com caneta, laser, setas, formas e texto (tecla <kbd>D</kbd>). Veja <a href="#ajuda-marcar">Marcações</a>.</li>
         </ul>
         <div class="help-example"><strong>Exemplo:</strong> você está gravando os slides e quer mostrar um site. Clique em <strong>Trocar tela</strong>, escolha a aba do site e continue falando. Para voltar, clique em <strong>Trocar tela</strong> de novo e escolha os slides. No fim, sai um único vídeo.</div>
       </section>
@@ -321,6 +357,23 @@
         <p><strong>Durante a gravação</strong>, também dá para mover, redimensionar e trocar de câmera, fundo e efeito.</p>
         <p><strong>Opções avançadas → Janela flutuante:</strong> abre a câmera numa janela por cima de tudo, para você se ver ou mostrar a câmera em outro programa. Ela sempre tem a moldura do navegador. Se você gravar a <em>tela inteira</em> com essa janela aberta, desmarque <strong>Desenhar a câmera dentro do vídeo</strong>; senão a câmera aparece duas vezes.</p>
         <div class="help-example"><strong>Exemplo:</strong> para uma aula com seu rosto no canto, escolha a webcam → <strong>Mostrar câmera no vídeo</strong> → <strong>Redondo</strong> → arraste para o canto inferior direito → legenda “Prof. Ana · Matemática” → fundo <strong>Desfocar</strong>. Depois clique em <strong>Gravar</strong>.</div>
+      </section>
+
+      <section id="ajuda-marcar">
+        <h3>Marcações (desenhar sobre a gravação)</h3>
+        <p class="help-short">Durante a gravação, clique em <strong>Marcar</strong> (ou tecle <kbd>D</kbd>) e desenhe <strong>na prévia</strong>: caneta, marca-texto, ponteiro laser, linha, seta, retângulo, elipse e texto. Tudo o que você desenha entra no vídeo. Ligue <strong>Some sozinho</strong> para as marcas sumirem 3 segundos depois.</p>
+        <ul>
+          <li><strong>Caneta</strong> (<kbd>P</kbd>) e <strong>marca-texto</strong> (<kbd>H</kbd>, traço largo e transparente): ficam até você apagar.</li>
+          <li><strong>Ponteiro laser</strong> (<kbd>L</kbd>): segue o mouse, mesmo sem clicar, e deixa um rastro brilhante que some na hora. Bom para apontar sem sujar a tela.</li>
+          <li><strong>Linha</strong> (<kbd>I</kbd>), <strong>seta</strong> (<kbd>A</kbd>), <strong>retângulo</strong> (<kbd>R</kbd>) e <strong>elipse</strong> (<kbd>O</kbd>): clique e arraste. Segure <kbd>Shift</kbd> para travar em 45°, fazer quadrado ou círculo.</li>
+          <li><strong>Texto</strong> (<kbd>T</kbd>): clique onde quer escrever, digite e tecle <kbd>Enter</kbd>. <kbd>Esc</kbd> desiste.</li>
+          <li><strong>Borracha</strong> (<kbd>E</kbd>): clique ou arraste por cima de uma marca para apagá-la inteira.</li>
+          <li><strong>Some sozinho</strong> (<kbd>S</kbd>): liga e desliga para as <em>próximas</em> marcas. Ligado, cada marca fica 3 s e esmaece. Dá para misturar marcas que ficam e marcas que somem.</li>
+          <li><strong>Cor</strong> (<kbd>C</kbd> troca), <strong>espessura</strong> (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>), <strong>desfazer</strong> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>), <strong>refazer</strong> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>) e <strong>apagar tudo</strong> (<kbd>Delete</kbd>).</li>
+          <li><strong>Tela cheia</strong> (<kbd>F</kbd>): amplia a prévia para desenhar com mais precisão.</li>
+        </ul>
+        <p class="help-note"><strong>Onde desenhar:</strong> o navegador não deixa um site desenhar por cima de outros programas, então você desenha na prévia deste app, que mostra exatamente o vídeo. Funciona melhor quando você grava <strong>outra janela ou aba</strong>, ou uma tela num <strong>segundo monitor</strong> com este app no outro. Se gravar a tela inteira onde o app está, o vídeo mostra o próprio app (efeito espelho).</p>
+        <div class="help-example"><strong>Exemplo:</strong> grave a janela dos slides com este app no segundo monitor. Tecle <kbd>D</kbd>, use o <strong>laser</strong> para apontar enquanto fala, troque para a <strong>seta</strong> com <kbd>A</kbd> para destacar um número e ligue <strong>Some sozinho</strong> para a seta sumir quando você passar o slide.</div>
       </section>
 
       <section id="ajuda-audio">
@@ -371,11 +424,15 @@
 
       <section id="ajuda-atalhos">
         <h3>Atalhos de teclado</h3>
-        <p class="help-short"><kbd>M</kbd> liga e desliga o microfone, <kbd>?</kbd> ou <kbd>F1</kbd> abre esta ajuda e <kbd>Esc</kbd> fecha.</p>
+        <p class="help-short"><kbd>M</kbd> liga e desliga o microfone, <kbd>D</kbd> liga as marcações, <kbd>?</kbd> ou <kbd>F1</kbd> abre esta ajuda e <kbd>Esc</kbd> fecha.</p>
         <table class="help-table">
           <tr><td><kbd>M</kbd></td><td>Liga ou desliga o microfone (também durante a gravação)</td></tr>
+          <tr><td><kbd>D</kbd></td><td>Liga ou desliga as marcações (durante a gravação)</td></tr>
+          <tr><td><kbd>P</kbd> <kbd>H</kbd> <kbd>L</kbd> <kbd>I</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>O</kbd> <kbd>T</kbd> <kbd>E</kbd></td><td>Marcando: caneta, marca-texto, laser, linha, seta, retângulo, elipse, texto, borracha</td></tr>
+          <tr><td><kbd>S</kbd> · <kbd>C</kbd> · <kbd>1</kbd>–<kbd>3</kbd> · <kbd>F</kbd></td><td>Marcando: some sozinho, troca a cor, espessura, tela cheia</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> · <kbd>Delete</kbd></td><td>Marcando: desfaz / refaz · apaga todas as marcas</td></tr>
           <tr><td><kbd>?</kbd> ou <kbd>F1</kbd></td><td>Abre esta ajuda</td></tr>
-          <tr><td><kbd>Esc</kbd></td><td>Fecha a ajuda ou o balão do <strong>?</strong>; na seleção de área, cancela</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Fecha a ajuda ou o balão do <strong>?</strong>; na seleção de área, cancela; marcando, para de marcar</td></tr>
           <tr><td><kbd>Enter</kbd></td><td>Na seleção de área, confirma e grava</td></tr>
           <tr><td>Rodinha do mouse</td><td>Sobre a câmera na prévia: muda o tamanho</td></tr>
         </table>

@@ -1,5 +1,6 @@
 // Gravador de telas — sem dependências externas (o MediaPipe fica em libs/).
 import { createCameraProcessor, drawCameraOverlay, cameraBox, EFFECTS, BACKGROUNDS } from './camera-fx.js';
+import { createAnnotator, TOOLS, COLORS } from './annotate.js';
 import { loadSettings, saveSettings, kv, recordings, chunks, log, allLogs, usage, askPersistent } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -66,6 +67,16 @@ const el = {
   selRedo: $('#selRedo'),
   selCancel: $('#selCancel'),
   selFull: $('#selFull'),
+  annBtn: $('#annBtn'),
+  annLayer: $('#annLayer'),
+  annBar: $('#annBar'),
+  annColors: $('#annColors'),
+  annFade: $('#annFade'),
+  annUndo: $('#annUndo'),
+  annRedo: $('#annRedo'),
+  annClear: $('#annClear'),
+  annFull: $('#annFull'),
+  annClose: $('#annClose'),
 };
 
 // Formatos em ordem de preferência. MP4 abre em qualquer player/editor;
@@ -591,6 +602,7 @@ function composeTrack(srcTrack, sel, bg, fps, overlay) {
     let lastTs = null;
     let lastWall = 0; // performance.now() do último quadro enviado
     let rebase = false;
+    let lastFrame = null; // último quadro da tela, para redesenhar as sobreposições com a tela parada
     const pump = async (track) => {
       const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
       current = reader;
@@ -615,6 +627,8 @@ function composeTrack(srcTrack, sel, bg, fps, overlay) {
           });
           lastTs = ts;
           lastWall = performance.now();
+          lastFrame?.close();
+          lastFrame = frame.clone();
         } catch { /* quadro ruim: pula */ } finally {
           frame.close();
         }
@@ -624,9 +638,30 @@ function composeTrack(srcTrack, sel, bg, fps, overlay) {
       }
     };
     pump(srcTrack);
+    // Tela parada quase não gera quadros (aba parada: nenhum). Se uma sobreposição mudou
+    // (marcação, laser, câmera), redesenha o último quadro com o relógio seguindo o tempo real.
+    let repainting = false;
+    const idleMs = Math.max(20, 1500 / fps);
+    const repaint = setInterval(async () => {
+      if (!lastFrame || repainting || !overlay?.needsRepaint?.()) return;
+      const now = performance.now();
+      if (now - lastWall < idleMs) return;
+      repainting = true;
+      let out = null;
+      try {
+        const ts = lastTs + Math.max(1, Math.round((now - lastWall) * 1000));
+        out = new VideoFrame(render(lastFrame, lastFrame.displayWidth, lastFrame.displayHeight), { timestamp: ts });
+        lastTs = ts;
+        lastWall = now;
+      } catch { /* segue sem redesenhar */ }
+      if (out) { try { await writer.write(out); } catch { /* faixa encerrada */ } }
+      repainting = false;
+    }, Math.round(1000 / fps));
+    const dropLast = () => { lastFrame?.close(); lastFrame = null; };
     return {
       track: generator,
       setSource(track, newSel) {
+        dropLast(); // o quadro guardado é da tela antiga
         render.setSel(newSel);
         rebase = true;
         const old = current;
@@ -634,6 +669,8 @@ function composeTrack(srcTrack, sel, bg, fps, overlay) {
         old?.cancel().catch(() => {});
       },
       stop: () => {
+        clearInterval(repaint);
+        dropLast();
         current?.cancel().catch(() => {});
         current = null;
         generator.stop();
@@ -798,7 +835,7 @@ async function startRecording() {
   // da gravação sem interromper o arquivo (o MediaRecorder não aceita trocar de faixa).
   const now = screenTrack.getSettings();
   out = outputSize(sel ?? FULL, now.width || W, now.height || H);
-  state.crop = composeTrack(screenTrack, sel ?? FULL, el.bg.value, fps, cameraOverlay);
+  state.crop = composeTrack(screenTrack, sel ?? FULL, el.bg.value, fps, videoOverlay);
   videoTrack = state.crop.track;
   state.area = mode;
   state.wantSys = wantSys;
@@ -942,6 +979,8 @@ function cleanup() {
   state.mixer?.ctx.close().catch(() => {});
   state.wakeLock?.release().catch(() => {});
   Object.assign(state, { displayStream: null, micStream: null, micNode: null, mixer: null, recorder: null, chunks: [], wakeLock: null });
+  setAnnotating(false);
+  annot.reset();
   el.preview.srcObject = null;
   el.placeholder.hidden = false;
   el.timer.textContent = '00:00';
@@ -957,6 +996,7 @@ function setPhase(phase) {
   el.pauseBtn.disabled = !(phase === 'recording' || phase === 'paused') || !!state.switching;
   el.switchBtn.disabled = !(phase === 'recording' || phase === 'paused') || !!state.switching;
   el.stopBtn.disabled = !busy;
+  el.annBtn.disabled = !(phase === 'recording' || phase === 'paused');
   el.pauseBtn.textContent = phase === 'paused' ? 'Continuar' : 'Pausar';
   el.recBadge.hidden = !(phase === 'recording' || phase === 'paused');
   el.recBadge.classList.toggle('paused', phase === 'paused');
@@ -1210,6 +1250,136 @@ function cameraOverlay(ctx, W, H) {
   const src = state.camFx.source();
   if (src) drawCameraOverlay(ctx, W, H, src, camLayout);
 }
+
+// ---------- marcações (desenhar sobre a gravação) ----------
+// Desenha-se na prévia; as marcas entram no vídeo por videoOverlay, a cada quadro.
+
+const annot = createAnnotator(el.annLayer);
+const annTools = [...el.annBar.querySelectorAll('[data-tool]')];
+const annSizes = [...el.annBar.querySelectorAll('[data-size]')];
+el.annColors.append(...COLORS.map((c) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ann-color';
+  b.dataset.color = c;
+  b.title = 'Cor (C troca)';
+  b.setAttribute('aria-label', `Cor ${c}`);
+  const dot = document.createElement('i');
+  dot.style.setProperty('--c', c);
+  b.append(dot);
+  return b;
+}));
+const annColorBtns = [...el.annColors.children];
+
+// Câmera + marcações, chamado a cada quadro da gravação (ver composeTrack).
+function videoOverlay(ctx, W, H) {
+  cameraOverlay(ctx, W, H);
+  annot.draw(ctx, W, H);
+}
+// Com a tela parada, o gravador redesenha o último quadro enquanto algo se mexe por cima.
+videoOverlay.needsRepaint = () => annot.needsRepaint() || (camLayout.mode === 'video' && !!state.camFx && !!state.camLive);
+
+const annActive = () => !el.annLayer.hidden;
+
+function updateAnnBar() {
+  const o = annot.options;
+  for (const b of annTools) b.setAttribute('aria-pressed', String(b.dataset.tool === o.tool));
+  for (const b of annColorBtns) b.setAttribute('aria-pressed', String(b.dataset.color === o.color));
+  for (const b of annSizes) b.setAttribute('aria-pressed', String(Number(b.dataset.size) === o.size));
+  el.annFade.setAttribute('aria-pressed', String(o.fade));
+  el.annUndo.disabled = !annot.canUndo;
+  el.annRedo.disabled = !annot.canRedo;
+  el.annClear.disabled = !annot.hasMarks;
+}
+annot.onChange(updateAnnBar);
+
+function layoutAnn() {
+  if (!annActive()) return;
+  const r = contentRect();
+  Object.assign(el.annLayer.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+}
+
+function setAnnotating(on) {
+  on = on && !!state.crop;
+  if (on === annActive()) return;
+  el.annLayer.hidden = !on;
+  el.annBar.hidden = !on;
+  el.annBtn.setAttribute('aria-pressed', String(on));
+  if (on) {
+    layoutAnn();
+    updateAnnBar();
+    // Gravando a tela inteira com um monitor só, a prévia aparece dentro do próprio vídeo.
+    const track = state.displayStream?.getVideoTracks()[0];
+    if (track?.getSettings().displaySurface === 'monitor' && window.screen.isExtended === false) {
+      showAlert('Você está gravando a tela inteira onde este app está: o vídeo vai mostrar o próprio app (efeito espelho). Para marcar sobre outro programa, grave uma janela ou aba, ou use um segundo monitor.', 'warn');
+    }
+    log('marcações ligadas', { ferramenta: annot.options.tool });
+  } else {
+    annot.cancelText();
+    if (document.fullscreenElement === el.preview.parentElement) document.exitFullscreen().catch(() => {});
+  }
+}
+
+function toggleFullPreview() {
+  const box = el.preview.parentElement;
+  if (document.fullscreenElement === box) document.exitFullscreen().catch(() => {});
+  else box.requestFullscreen?.().catch((err) => showAlert(`Não foi possível abrir em tela cheia: ${err.message}`));
+}
+
+el.annBtn.addEventListener('click', () => setAnnotating(!annActive()));
+el.annBar.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tool) annot.set({ tool: b.dataset.tool });
+  else if (b.dataset.color) annot.set({ color: b.dataset.color });
+  else if (b.dataset.size) annot.set({ size: Number(b.dataset.size) });
+  else if (b === el.annFade) annot.set({ fade: !annot.options.fade });
+  else if (b === el.annUndo) annot.undo();
+  else if (b === el.annRedo) annot.redo();
+  else if (b === el.annClear) annot.clear();
+  else if (b === el.annFull) toggleFullPreview();
+  else if (b === el.annClose) setAnnotating(false);
+  scheduleSave();
+});
+new ResizeObserver(layoutAnn).observe(el.preview.parentElement);
+el.preview.addEventListener('resize', layoutAnn);
+el.preview.addEventListener('loadedmetadata', layoutAnn);
+
+const ANN_KEYS = Object.fromEntries(Object.entries(TOOLS).map(([tool, t]) => [t.key, tool]));
+window.addEventListener('keydown', (e) => {
+  if (helpDialogOpen() || !el.selector.hidden || e.target.closest?.('input, select, textarea')) return;
+  const key = e.key.toLowerCase();
+  const mod = e.ctrlKey || e.metaKey;
+  if (key === 'd' && !mod && !e.altKey && !e.repeat) {
+    if (state.crop) { e.preventDefault(); setAnnotating(!annActive()); }
+    return;
+  }
+  if (!annActive() || e.altKey) return;
+  if (mod) {
+    if (key === 'z' && !e.shiftKey) annot.undo();
+    else if ((key === 'z' && e.shiftKey) || key === 'y') annot.redo();
+    else return;
+    e.preventDefault();
+    return;
+  }
+  if (e.repeat) return;
+  if (e.key === 'Escape') {
+    // Em tela cheia o navegador já usa o Esc para sair dela; aqui só para de marcar fora dela.
+    if (!document.fullscreenElement) setAnnotating(false);
+    return;
+  }
+  if (ANN_KEYS[key]) annot.set({ tool: ANN_KEYS[key] });
+  else if (key >= '1' && key <= '3') annot.set({ size: Number(key) });
+  else if (key === 'c') {
+    const i = COLORS.indexOf(annot.options.color);
+    annot.set({ color: COLORS[(i + (e.shiftKey ? COLORS.length - 1 : 1)) % COLORS.length] });
+  } else if (key === 's') annot.set({ fade: !annot.options.fade });
+  else if (key === 'f') toggleFullPreview();
+  else if (e.key === 'Delete' || e.key === 'Backspace') annot.clear();
+  else return;
+  e.preventDefault();
+  scheduleSave();
+});
 
 async function toggleCamera() {
   if (state.camOpening) return; // clique duplo enquanto a câmera abre
@@ -1470,7 +1640,7 @@ document.addEventListener('click', (e) => {
 $('#helpBtn').addEventListener('click', () => openHelp());
 $('#helpClose').addEventListener('click', () => help.dialog.close());
 help.dialog.addEventListener('click', (e) => { if (e.target === help.dialog) help.dialog.close(); }); // clique fora
-help.dialog.querySelector('.help-nav').addEventListener('click', (e) => {
+help.dialog.addEventListener('click', (e) => { // menu e links dentro do texto
   const a = e.target.closest('a[href^="#ajuda-"]');
   if (!a) return;
   e.preventDefault(); // não mexe na URL da página
@@ -1502,6 +1672,8 @@ function currentSettings() {
   s.camX = Math.round(camLayout.cx * 1000) / 1000;
   s.camY = Math.round(camLayout.cy * 1000) / 1000;
   Object.assign(s, wantedDevice);
+  const a = annot.options;
+  s.annot = { tool: a.tool === 'eraser' ? 'pen' : a.tool, color: a.color, size: a.size, fade: a.fade };
   return s;
 }
 
@@ -1518,6 +1690,13 @@ async function applySettings(s) {
   for (const k of Object.keys(wantedDevice)) if (typeof s[k] === 'string' && s[k] !== ASK) wantedDevice[k] = s[k];
   if (Number.isFinite(s.camX)) camLayout.cx = s.camX;
   if (Number.isFinite(s.camY)) camLayout.cy = s.camY;
+  const a = s.annot ?? {};
+  annot.set({
+    ...(a.tool in TOOLS && { tool: a.tool }),
+    ...(COLORS.includes(a.color) && { color: a.color }),
+    ...([1, 2, 3].includes(a.size) && { size: a.size }),
+    ...(typeof a.fade === 'boolean' && { fade: a.fade }),
+  });
   if (s.camBg === 'custom') {
     try {
       const file = await kv.get('customBg');
