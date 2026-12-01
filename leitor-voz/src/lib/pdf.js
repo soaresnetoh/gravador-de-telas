@@ -7,7 +7,7 @@ let pdfjs;
 
 async function carregarPdfjs() {
   if (!pdfjs) {
-    pdfjs = await import(url('vendor/pdfjs/pdf.min.mjs'));
+    pdfjs = await import('../vendor/pdfjs/pdf.min.mjs'); // caminho fixo (relativo a este módulo)
     pdfjs.GlobalWorkerOptions.workerSrc = url('vendor/pdfjs/pdf.worker.min.mjs');
   }
   return pdfjs;

@@ -2,11 +2,14 @@
 #   docker compose up -d                      → os dois
 #   docker compose up -d openai-edge-tts      → só as vozes do Edge   (http://localhost:5050)
 #   docker compose up -d libretranslate       → só a tradução          (http://localhost:5000)
-# Se a Microsoft passar a responder 403 nas vozes, atualize: docker compose pull && docker compose up -d
+# Se a Microsoft passar a responder 403 nas vozes: docker compose build --no-cache openai-edge-tts && docker compose up -d
 services:
   # Vozes neurais do Edge (API compatível com OpenAI TTS)
   openai-edge-tts:
-    image: travisvn/openai-edge-tts:latest
+    build:
+      context: docker
+      dockerfile: edge-tts.Dockerfile   # imagem oficial + edge-tts >= 7.3.1 (a 7.2.7 leva 403)
+    image: leitor-voz-edge-tts:local
     container_name: leitor-voz-edge-tts
     restart: unless-stopped
     ports:

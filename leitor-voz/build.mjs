@@ -117,7 +117,15 @@ function manifest() {
     background: { service_worker: 'background.js', scripts: ['background.js'] },
     side_panel: { default_path: 'player.html' },
     sidebar_action: { default_panel: 'player.html', default_title: 'Leitor em Voz', default_icon: 'icons/32.png', open_at_install: false },
-    browser_specific_settings: { gecko: { id: 'leitor-voz@soaresnetoh.github.io', strict_min_version: '128.0' } },
+    browser_specific_settings: {
+      gecko: {
+        id: 'leitor-voz@soaresnetoh.github.io',
+        strict_min_version: '140.0',
+        // Exigido pelo addons.mozilla.org: a extensão não envia dados ao desenvolvedor nem a terceiros
+        // (o texto só vai para os servidores de voz/tradução que o próprio usuário configura).
+        data_collection_permissions: { required: ['none'] },
+      },
+    },
   };
 }
 

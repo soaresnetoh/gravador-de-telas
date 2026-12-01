@@ -4,7 +4,9 @@
   "description": "Extensão que lê em voz alta páginas, PDFs, imagens (OCR) e a área de transferência",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "node build.mjs --no-zip"
+    "dev": "node build.mjs --no-zip",
+    "lint:firefox": "node build.mjs --no-zip && web-ext lint --source-dir extensao",
+    "assinar:firefox": "./assinar-firefox.sh"
   },
   "license": "ISC",
   "dependencies": {
@@ -20,5 +22,8 @@
     "tesseract.js-core": "^7.0.0"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "web-ext": "^10.8.0"
+  }
 }

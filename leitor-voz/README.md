@@ -42,7 +42,7 @@ docker compose up -d libretranslate    # só a tradução (1ª subida baixa os m
 
 Os dois ficam presos a `127.0.0.1`, só para esta máquina. As URLs e chaves ficam em **⚙️ Voz e configurações**, cada um com o botão **Testar**. Se você já tem um openai-edge-tts em outro servidor, use a URL dele.
 
-> Se a Microsoft começar a responder 403 nas vozes: `docker compose pull && docker compose up -d`.
+> Se a Microsoft começar a responder 403 nas vozes: `docker compose build --no-cache openai-edge-tts && docker compose up -d`. A imagem local atualiza o edge-tts, porque a oficial ainda vem com uma versão que leva 403.
 
 ## Instalar a extensão
 
@@ -56,9 +56,9 @@ A pasta **`leitor-voz/extensao/`** é a extensão pronta, com um único `manifes
 
 O Chrome vai mostrar avisos de chaves desconhecidas (`sidebar_action`, `background.scripts`, `browser_specific_settings`). São as chaves do Firefox, e é normal.
 
-**Firefox** (128 ou superior)
+**Firefox** (140 ou superior)
 - `about:debugging#/runtime/this-firefox` → **Carregar extensão temporária** → `leitor-voz/extensao/manifest.json`. Ela some ao fechar o Firefox
-- Para instalar de vez, a extensão precisa ser assinada: envie o zip (`npm run build` gera `dist/leitor-voz-*.zip`) para o [addons.mozilla.org](https://addons.mozilla.org/developers/) como *não listada*
+- Para instalar de vez, assine (grátis, canal não listado): `./assinar-firefox.sh` gera `dist/leitor-voz-<versão>.xpi`. Passo a passo em [ASSINAR-FIREFOX.md](ASSINAR-FIREFOX.md)
 
 ## Uso
 
