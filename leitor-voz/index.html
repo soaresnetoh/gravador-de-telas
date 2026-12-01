@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leitor em Voz — lê páginas, PDFs, imagens e o que você copiou</title>
+  <meta name="description" content="Extensão gratuita e open source para Chrome, Edge e Firefox que lê em voz alta páginas, PDFs, imagens (OCR) e a área de transferência.">
+  <link rel="icon" href="extensao/icons/32.png">
+  <style>
+    :root { color-scheme: light dark; --fundo: #fff; --texto: #1f2328; --suave: #59636e; --borda: #d1d9e0; --painel: #f6f8fa; --acento: #2563eb; }
+    @media (prefers-color-scheme: dark) { :root { --fundo: #16181d; --texto: #e6e8eb; --suave: #9aa4af; --borda: #343a43; --painel: #1e2128; --acento: #5b8def; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fundo); color: var(--texto); }
+    .pagina { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+    header { display: flex; gap: 16px; align-items: center; }
+    header img { width: 64px; height: 64px; }
+    h1 { margin: 0; font-size: 28px; }
+    .sub { margin: 2px 0 0; color: var(--suave); }
+    h2 { margin: 40px 0 12px; font-size: 21px; }
+    h3 { margin: 22px 0 8px; font-size: 17px; }
+    a { color: var(--acento); }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 8px; }
+    .botao { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--acento); text-decoration: none; font-weight: 600; }
+    .botao.principal { background: var(--acento); color: #fff; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .cartao { border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; background: var(--painel); }
+    .cartao strong { display: block; margin-bottom: 4px; }
+    .cartao p { margin: 0; color: var(--suave); font-size: 14px; }
+    ol, ul { padding-left: 22px; }
+    li { margin: 4px 0; }
+    code, kbd { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--painel); border: 1px solid var(--borda); border-radius: 6px; padding: 1px 6px; }
+    pre { background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+    pre code { border: 0; padding: 0; background: none; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+    .nota { color: var(--suave); font-size: 14px; }
+    footer { margin-top: 48px; color: var(--suave); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="pagina">
+    <header>
+      <img src="extensao/icons/128.png" alt="">
+      <div>
+        <h1>Leitor em Voz</h1>
+        <p class="sub">Ouça páginas, PDFs, imagens e o que você copiou, em português, direto no navegador.</p>
+      </div>
+    </header>
+
+    <div class="acoes">
+      <a class="botao principal" href="extensao/player.html">▶ Abrir o leitor web</a>
+      <a class="botao" href="#instalar">Instalar a extensão</a>
+    </div>
+    <p class="nota">A versão web já lê o que você copiar, PDFs, imagens e texto colado. A extensão acrescenta o botão direito em qualquer página, os atalhos de teclado e o painel lateral.</p>
+
+    <div class="grade">
+      <div class="cartao"><strong>📄 Páginas</strong><p>Lê o artigo principal, sem menus e rodapés, ou só o trecho selecionado.</p></div>
+      <div class="cartao"><strong>📕 PDFs</strong><p>Inclusive escaneados: as páginas sem texto passam por OCR automático.</p></div>
+      <div class="cartao"><strong>🖼️ Imagens</strong><p>Prints, fotos de documentos e imagens da web viram texto (OCR).</p></div>
+      <div class="cartao"><strong>📋 Copiado</strong><p>Copie um texto ou um print e clique em <em>Copiado</em>, ou cole com <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p></div>
+    </div>
+    <div class="grade">
+      <div class="cartao"><strong>🗣️ Voz e idioma</strong><p>Troque a voz e o idioma no topo do painel, até no meio da leitura.</p></div>
+      <div class="cartao"><strong>🌐 Tradução</strong><p>Texto em outro idioma é traduzido para o escolhido. Palavras soltas em outro idioma não são traduzidas.</p></div>
+      <div class="cartao"><strong>⏩ Velocidade</strong><p>De 0,5× a 3×, pelo menu rápido, pelo ajuste fino ou com as teclas <kbd>+</kbd> e <kbd>−</kbd>.</p></div>
+    </div>
+    <p class="nota">Privacidade: OCR e PDF rodam no seu computador. Nada é enviado para servidores, exceto o texto falado, se você usar as vozes do Edge pelo servidor (veja abaixo).</p>
+
+    <h2 id="instalar">Instalar a extensão</h2>
+
+    <h3>Chrome e Microsoft Edge</h3>
+    <ol>
+      <li>Baixe o projeto: <a href="https://github.com/soaresnetoh/gravador-de-telas/archive/refs/heads/main.zip">gravador-de-telas-main.zip</a> e descompacte.</li>
+      <li>Abra <code>chrome://extensions</code> (no Edge, <code>edge://extensions</code>) e ligue o <strong>Modo do desenvolvedor</strong>.</li>
+      <li>Clique em <strong>Carregar sem compactação</strong> e escolha a pasta <code>gravador-de-telas-main/leitor-voz/extensao</code>.</li>
+      <li>Fixe o ícone 🔊 na barra. Clicar nele abre o painel lateral.</li>
+      <li>Opcional, para ler PDFs do seu computador abertos no navegador: em <em>Detalhes</em>, ligue <strong>Permitir acesso a URLs de arquivo</strong>.</li>
+    </ol>
+    <p class="nota">Não apague nem mova a pasta depois de carregar: o navegador usa a extensão direto dela. Para atualizar, baixe de novo, substitua a pasta e clique em ↻ na extensão.</p>
+
+    <h3>Firefox (128 ou superior)</h3>
+    <ol>
+      <li>Baixe e descompacte o mesmo arquivo.</li>
+      <li>Abra <code>about:debugging#/runtime/this-firefox</code> → <strong>Carregar extensão temporária…</strong> → escolha <code>leitor-voz/extensao/manifest.json</code>.</li>
+      <li>Se o painel mostrar o aviso de permissão, clique em <strong>Permitir</strong>.</li>
+    </ol>
+    <p class="nota">No Firefox normal, a extensão temporária some ao fechar o navegador. Para instalar de vez, ela precisa ser assinada pela Mozilla.</p>
+
+    <h2>Como usar</h2>
+    <table>
+      <tr><th>Ação</th><th>Como</th></tr>
+      <tr><td>Ler a seleção ou a página</td><td>Botão direito → <em>Ler…</em> ou <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td></tr>
+      <tr><td>Ler o que copiou</td><td><em>📋 Copiado</em>, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, ou <kbd>Ctrl</kbd>+<kbd>V</kbd> no painel</td></tr>
+      <tr><td>Ler uma imagem da página</td><td>Botão direito na imagem → <em>Ler o texto desta imagem</em></td></tr>
+      <tr><td>PDF ou imagem do computador</td><td><em>📂 Arquivo</em> ou arraste para o painel</td></tr>
+      <tr><td>Tocar / pausar</td><td><kbd>Espaço</kbd> no painel, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> em qualquer aba, ou as teclas de mídia</td></tr>
+      <tr><td>Mudar a velocidade</td><td>Menu de velocidade no topo, ou <kbd>+</kbd> / <kbd>−</kbd> no painel</td></tr>
+      <tr><td>Trocar voz ou idioma</td><td>Menus no topo do painel. O botão 🌐 liga e desliga a tradução</td></tr>
+      <tr><td>Voltar / avançar uma frase</td><td><kbd>←</kbd> / <kbd>→</kbd>, ou clique na frase</td></tr>
+    </table>
+
+    <h2>Vozes</h2>
+    <ul>
+      <li><strong>Vozes do navegador</strong> (padrão): no <strong>Microsoft Edge</strong> já vêm as vozes neurais <em>Francisca, Antonio e Thalita "Online (Natural)"</em>. No Chrome, a <em>Google português do Brasil</em>. No Firefox, as vozes do sistema.</li>
+      <li><strong>Vozes neurais do Edge em qualquer navegador</strong>: rode o servidor <a href="https://github.com/travisvn/openai-edge-tts">openai-edge-tts</a> no seu computador e escolha esse motor em <em>⚙️ Voz e configurações</em>.</li>
+    </ul>
+<pre><code>cd gravador-de-telas-main/leitor-voz
+docker compose up -d      # vozes do Edge (localhost:5050) + tradução LibreTranslate (localhost:5000)</code></pre>
+
+    <h2>Tradução</h2>
+    <ul>
+      <li>A decisão é <strong>por parágrafo e pela maioria</strong>. Um texto em português com termos como "pull request" ou "deploy" fica como está. Um parágrafo inteiro em inglês é traduzido.</li>
+      <li>No <strong>Chrome 138+</strong>, usa o tradutor embutido, que roda no seu computador (na 1ª vez de cada idioma, o modelo é baixado).</li>
+      <li>No Firefox e em outros navegadores, usa o <strong>LibreTranslate</strong> local (o mesmo <code>docker compose</code> acima). Sem nenhum dos dois, o texto é lido no idioma original.</li>
+    </ul>
+
+    <h2>Limitações</h2>
+    <ul>
+      <li>O <strong>Google Docs</strong> desenha o texto em canvas: baixe como PDF ou copie o texto.</li>
+      <li>Páginas internas do navegador (<code>chrome://</code>, loja de extensões) não podem ser lidas.</li>
+      <li>O OCR reconhece <strong>português e inglês</strong>.</li>
+    </ul>
+
+    <footer>
+      Faz parte do projeto <a href="../">Gravador de telas</a> · código em
+      <a href="https://github.com/soaresnetoh/gravador-de-telas/tree/main/leitor-voz">github.com/soaresnetoh/gravador-de-telas</a>.
+      Usa <a href="https://github.com/naptha/tesseract.js">Tesseract.js</a> (Apache-2.0),
+      <a href="https://github.com/mozilla/pdf.js">pdf.js</a> (Apache-2.0) e
+      <a href="https://github.com/mozilla/readability">Readability</a> (Apache-2.0).
+    </footer>
+  </div>
+</body>
+</html>

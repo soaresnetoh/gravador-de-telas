@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Leitor em Voz",
+  "version": "1.0.0",
+  "description": "Lê em voz alta páginas, PDFs, imagens (OCR) e o que você copiou. Vozes do navegador e vozes neurais do Edge.",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Leitor em Voz",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "scripting",
+    "activeTab",
+    "clipboardRead",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "commands": {
+    "ler": {
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      },
+      "description": "Ler a seleção (ou a página inteira)"
+    },
+    "pausar": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Pausar / continuar a leitura"
+    },
+    "clipboard": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "Ler o que está copiado"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "side_panel": {
+    "default_path": "player.html"
+  },
+  "sidebar_action": {
+    "default_panel": "player.html",
+    "default_title": "Leitor em Voz",
+    "default_icon": "icons/32.png",
+    "open_at_install": false
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "leitor-voz@soaresnetoh.github.io",
+      "strict_min_version": "128.0"
+    }
+  }
+}

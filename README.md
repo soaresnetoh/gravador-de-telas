@@ -24,6 +24,13 @@ Grave a tela, uma janela ou uma aba direto no navegador. Dá para incluir o áud
 - A gravação para sozinha quando você clica em "Parar compartilhamento" no navegador
 - PWA instalável e com funcionamento offline; tema claro/escuro automático
 
+## Leitor em Voz (extensão + versão web)
+
+Na pasta [`leitor-voz/`](leitor-voz/) fica o **Leitor em Voz**, que lê em voz alta páginas, PDFs (inclusive escaneados, com OCR), imagens e o que você copiou. Tem troca de voz, idioma e velocidade, e traduz o que estiver em outro idioma.
+
+- **No site:** botão **Leitor em voz** no topo do gravador, ou direto em [`/leitor-voz/`](https://soaresnetoh.github.io/gravador-de-telas/leitor-voz/). A versão web funciona sem instalar nada.
+- **Extensão para Chrome, Edge e Firefox:** carregue a pasta `leitor-voz/extensao` (passo a passo no [README do leitor](leitor-voz/README.md)).
+
 ## Rodar localmente
 
 O app é só arquivos estáticos (HTML, JS e CSS), sem build. O navegador só libera tela, câmera e microfone em `https://` ou em `localhost`, então rode no próprio computador e abra pelo `localhost`.

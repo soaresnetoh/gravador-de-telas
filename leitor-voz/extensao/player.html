@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leitor em Voz</title>
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <header>
+    <div class="titulo-linha">
+      <h1 id="titulo">Leitor em Voz</h1>
+      <span id="posicao" class="posicao"></span>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">Escolha o que ler.</div>
+
+    <div class="controles" role="toolbar" aria-label="Controles de leitura">
+      <button id="b-voltar" title="Frase anterior (←)" aria-label="Frase anterior">⏮</button>
+      <button id="b-tocar" class="principal" title="Tocar / pausar (espaço)" aria-label="Tocar">▶</button>
+      <button id="b-avancar" title="Próxima frase (→)" aria-label="Próxima frase">⏭</button>
+      <button id="b-parar" title="Parar (Esc)" aria-label="Parar">⏹</button>
+      <div class="velocidade" title="Velocidade (atalhos: + e −)">
+        <select id="velocidade-rapida" aria-label="Velocidade">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="0.9">0.9×</option>
+          <option value="1">1×</option>
+          <option value="1.1">1.1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="1.75">1.75×</option>
+          <option value="2">2×</option>
+          <option value="2.5">2.5×</option>
+          <option value="3">3×</option>
+        </select>
+        <input id="velocidade" type="range" min="0.5" max="3" step="0.05" value="1" aria-label="Ajuste fino da velocidade">
+      </div>
+    </div>
+
+    <div class="escolha-voz">
+      <select id="motor" aria-label="Motor de voz" title="Motor de voz">
+        <option value="navegador">Navegador</option>
+        <option value="edge">Edge neural</option>
+      </select>
+      <select id="idioma" aria-label="Idioma" title="Idioma da voz (e do OCR, se estiver em automático)">
+        <option value="pt-BR">🇧🇷 Português (Brasil)</option>
+        <option value="pt-PT">🇵🇹 Português (Portugal)</option>
+        <option value="en-US">🇺🇸 Inglês (EUA)</option>
+        <option value="en-GB">🇬🇧 Inglês (Reino Unido)</option>
+        <option value="es">🇪🇸 Espanhol</option>
+        <option value="fr">🇫🇷 Francês</option>
+        <option value="de">🇩🇪 Alemão</option>
+        <option value="it">🇮🇹 Italiano</option>
+        <option value="ja">🇯🇵 Japonês</option>
+        <option value="zh">🇨🇳 Chinês</option>
+        <option value="*">🌐 Todos os idiomas</option>
+      </select>
+      <button id="b-traduzir" class="alternar" aria-pressed="true" aria-label="Traduzir para o idioma escolhido">🌐</button>
+      <select id="voz" aria-label="Voz" title="Voz (troca na hora, até no meio da leitura)"></select>
+      <button id="b-ouvir" title="Ouvir amostra desta voz" aria-label="Ouvir amostra">🔊</button>
+    </div>
+
+    <div class="fontes" role="toolbar" aria-label="O que ler">
+      <button id="f-pagina" title="Lê a seleção ou, sem seleção, a página atual (Alt+Shift+L)">📄 Página</button>
+      <button id="f-clipboard" title="Lê o texto ou a imagem copiada (Alt+Shift+C)">📋 Copiado</button>
+      <button id="f-arquivo" title="PDF, imagem ou texto">📂 Arquivo</button>
+      <button id="f-texto" title="Digitar ou colar um texto">✏️ Texto</button>
+      <input id="arquivo" type="file" accept=".pdf,image/*,.txt,.md,.html,.htm,text/*" hidden>
+    </div>
+  </header>
+
+  <div id="aviso-web" class="aviso" hidden>
+    Versão web: lê o que você copiar, PDFs, imagens e texto colado.
+    Para ler qualquer página com o botão direito, <a href="../index.html#instalar" target="_blank" rel="noopener">instale a extensão</a>.
+  </div>
+
+  <div id="aviso-permissao" class="aviso" hidden>
+    Para ler páginas e PDFs de qualquer site, a extensão precisa de acesso aos sites.
+    <button id="b-permissao">Permitir</button>
+  </div>
+
+  <main id="texto" tabindex="0" aria-label="Texto em leitura">
+    <div class="vazio">
+      <p><strong>Como usar</strong></p>
+      <ul>
+        <li class="so-extensao">Clique com o botão direito numa página, seleção, imagem ou link de PDF → <em>Ler…</em></li>
+        <li>Copie algo (texto ou print) e clique em <strong>📋 Copiado</strong>, ou cole aqui com <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+        <li>Arraste um PDF ou uma imagem para este painel.</li>
+        <li>Clique em qualquer frase para pular até ela.</li>
+      </ul>
+    </div>
+  </main>
+
+  <dialog id="dlg-texto">
+    <form method="dialog">
+      <label for="entrada">Texto para ler</label>
+      <textarea id="entrada" rows="10" placeholder="Cole ou digite aqui…"></textarea>
+      <div class="dlg-botoes">
+        <button value="cancelar" formnovalidate>Cancelar</button>
+        <button value="ler" class="principal">Ler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <details id="config">
+    <summary>⚙️ Voz e configurações</summary>
+    <div class="grade">
+      <label for="volume">Volume</label>
+      <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
+
+      <label for="tom" class="so-navegador">Tom</label>
+      <input id="tom" class="so-navegador" type="range" min="0.5" max="1.5" step="0.05" value="1">
+
+      <label for="servidor" class="so-edge">Servidor</label>
+      <div class="linha so-edge">
+        <input id="servidor" type="url" placeholder="http://localhost:5050" spellcheck="false">
+        <button id="b-testar">Testar</button>
+      </div>
+
+      <label for="chave" class="so-edge">Chave (opcional)</label>
+      <input id="chave" class="so-edge" type="password" autocomplete="off" placeholder="só se o servidor exigir">
+
+      <label for="ocr">Idioma do OCR</label>
+      <select id="ocr">
+        <option value="auto">Automático (segue o idioma da voz)</option>
+        <option value="por">Português</option>
+        <option value="por+eng">Português + inglês</option>
+        <option value="eng">Inglês</option>
+        <option value="spa">Espanhol</option>
+        <option value="fra">Francês</option>
+        <option value="deu">Alemão</option>
+        <option value="ita">Italiano</option>
+      </select>
+
+      <label for="servidor-traducao">Tradução</label>
+      <div class="linha">
+        <input id="servidor-traducao" type="url" placeholder="http://localhost:5000 (LibreTranslate)" spellcheck="false">
+        <button id="b-testar-traducao">Testar</button>
+      </div>
+
+      <label for="chave-traducao">Chave tradução</label>
+      <input id="chave-traducao" type="password" autocomplete="off" placeholder="só se o LibreTranslate exigir">
+
+      <label for="auto">Ao carregar</label>
+      <label class="check"><input id="auto" type="checkbox" checked> começar a ler automaticamente</label>
+    </div>
+    <p class="dica so-navegador" id="dica-navegador"></p>
+    <p class="dica" id="dica-traducao"></p>
+    <p class="dica so-edge">Precisa do servidor <code>openai-edge-tts</code> (veja o README: <code>docker compose up -d</code>).</p>
+  </details>
+
+  <div id="soltar" class="soltar" hidden>Solte o PDF, imagem ou texto aqui</div>
+
+  <script type="module" src="player.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "leitor-voz",
+  "version": "1.0.0",
+  "description": "Extensão que lê em voz alta páginas, PDFs, imagens (OCR) e a área de transferência",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --no-zip"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "@tesseract.js-data/deu": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/fra": "^1.0.0",
+    "@tesseract.js-data/ita": "^1.0.0",
+    "@tesseract.js-data/por": "^1.0.0",
+    "@tesseract.js-data/spa": "^1.0.0",
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,36 @@
+# Servidores locais opcionais do Leitor em Voz (só acessíveis nesta máquina).
+#   docker compose up -d                      → os dois
+#   docker compose up -d openai-edge-tts      → só as vozes do Edge   (http://localhost:5050)
+#   docker compose up -d libretranslate       → só a tradução          (http://localhost:5000)
+# Se a Microsoft passar a responder 403 nas vozes, atualize: docker compose pull && docker compose up -d
+services:
+  # Vozes neurais do Edge (API compatível com OpenAI TTS)
+  openai-edge-tts:
+    image: travisvn/openai-edge-tts:latest
+    container_name: leitor-voz-edge-tts
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5050:5050"
+    environment:
+      REQUIRE_API_KEY: "False"
+      DEFAULT_VOICE: pt-BR-FranciscaNeural
+      DEFAULT_RESPONSE_FORMAT: mp3
+      DEFAULT_SPEED: "1.0"
+      DEFAULT_LANGUAGE: pt-BR
+
+  # Tradução offline (usada quando o navegador não tem o tradutor embutido do Chrome).
+  # Na 1ª subida baixa os modelos dos idiomas abaixo (alguns minutos); depois funciona sem internet.
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    container_name: leitor-voz-libretranslate
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      LT_LOAD_ONLY: pt,en,es,fr,de,it,ja,zh
+      LT_DISABLE_WEB_UI: "true"
+    volumes:
+      - libretranslate-modelos:/home/libretranslate/.local
+
+volumes:
+  libretranslate-modelos:
