@@ -32,6 +32,8 @@ api.runtime.onInstalled.addListener(() => {
     m('ler-clipboard', 'Ler o que copiei', ['page', 'action', 'editable']);
   });
   if (!FIREFOX) api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  agendarVerificacao();
+  verificarAtualizacao();
 });
 
 if (!FIREFOX) {
@@ -76,4 +78,59 @@ api.commands.onCommand.addListener((comando, tab) => {
     if (tab?.id !== undefined) return enviar({ tipo: 'pagina', tabId: tab.id, url: tab.url });
     api.tabs.query({ active: true, currentWindow: true }).then(([t]) => t && enviar({ tipo: 'pagina', tabId: t.id, url: t.url }));
   }
+});
+
+// ---------- atualizações ----------
+// O site publica versao.json (gerado pelo build a partir do package.json e do CHANGELOG.md).
+// A extensão consulta ao instalar, ao abrir o navegador e a cada 6 h; havendo versão nova,
+// mostra o selo ↑ no ícone e o painel exibe as novidades e como atualizar.
+const URL_VERSAO = new URL('versao.json', api.runtime.getManifest().homepage_url).href;
+const INTERVALO_MIN = 6 * 60;
+
+/** Compara versões semver: >0 se a > b. */
+function compararVersoes(a, b) {
+  const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
+}
+
+async function verificarAtualizacao() {
+  const atual = api.runtime.getManifest().version;
+  let info;
+  try {
+    const r = await fetch(`${URL_VERSAO}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const remoto = await r.json();
+    info = {
+      atual,
+      remota: remoto.versao,
+      nova: compararVersoes(remoto.versao, atual) > 0,
+      novidades: Array.isArray(remoto.novidades) ? remoto.novidades.slice(0, 20) : [],
+      publicado: remoto.publicado || '',
+      comoAtualizar: remoto.comoAtualizar || api.runtime.getManifest().homepage_url,
+      verificadoEm: Date.now(),
+    };
+  } catch (e) {
+    const { atualizacao: anterior } = await api.storage.local.get('atualizacao');
+    info = { ...(anterior || {}), atual, erro: e.message || String(e), verificadoEm: Date.now() };
+    if (anterior?.remota) info.nova = compararVersoes(anterior.remota, atual) > 0;
+  }
+  await api.storage.local.set({ atualizacao: info });
+  api.action.setBadgeText({ text: info.nova ? '↑' : '' }).catch(() => {});
+  if (info.nova) api.action.setBadgeBackgroundColor({ color: '#16a34a' }).catch(() => {});
+  api.action.setTitle({ title: info.nova ? `Leitor em Voz — nova versão ${info.remota} disponível` : 'Leitor em Voz' }).catch(() => {});
+  return info;
+}
+
+function agendarVerificacao() {
+  api.alarms.create('verificar-atualizacao', { delayInMinutes: 1, periodInMinutes: INTERVALO_MIN });
+}
+
+api.alarms.onAlarm.addListener((alarme) => { if (alarme.name === 'verificar-atualizacao') verificarAtualizacao(); });
+api.runtime.onStartup.addListener(() => { agendarVerificacao(); verificarAtualizacao(); });
+api.runtime.onMessage.addListener((msg, _remetente, responder) => {
+  if (msg?.acao !== 'verificar-atualizacao') return;
+  verificarAtualizacao().then(responder);
+  return true; // resposta assíncrona
 });

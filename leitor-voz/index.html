@@ -47,6 +47,8 @@
       </div>
     </header>
 
+    <p class="nota" id="versao-site">Versão atual: carregando…</p>
+
     <div class="acoes">
       <a class="botao principal" href="extensao/player.html">▶ Abrir o leitor web</a>
       <a class="botao" href="#instalar">Instalar a extensão</a>
@@ -86,12 +88,22 @@
     </ol>
     <p class="nota">No Firefox normal, a extensão temporária some ao fechar o navegador. Para instalar de vez, ela precisa ser assinada pela Mozilla.</p>
 
+    <h2 id="atualizar">Como atualizar</h2>
+    <p>A extensão verifica este site sozinha (ao abrir o navegador e a cada 6 horas). Quando sai uma versão nova, o ícone 🔊 ganha um selo <strong>↑</strong> e o painel mostra as novidades. Para atualizar:</p>
+    <ul>
+      <li><strong>Chrome / Edge:</strong> baixe o <a href="https://github.com/soaresnetoh/gravador-de-telas/archive/refs/heads/main.zip">zip</a> de novo e substitua a pasta <code>leitor-voz/extensao</code> <strong>no mesmo lugar</strong>. Depois, em <code>chrome://extensions</code>, clique em ↻ na extensão. Mantendo o mesmo lugar, suas configurações e a leitura salva continuam. Se você clonou com git: <code>git pull</code> e ↻.</li>
+      <li><strong>Firefox:</strong> instale o novo arquivo <code>.xpi</code> assinado por cima do anterior (<code>about:addons</code> → ⚙️ → <em>Instalar extensão de um arquivo</em>).</li>
+      <li><strong>Versão web:</strong> já é sempre a mais recente.</li>
+    </ul>
+    <details id="novidades-site"><summary>Novidades desta versão</summary><ul id="lista-novidades"></ul></details>
+
     <h2>Como usar</h2>
     <table>
       <tr><th>Ação</th><th>Como</th></tr>
       <tr><td>Ler a seleção ou a página</td><td>Botão direito → <em>Ler…</em> ou <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td></tr>
       <tr><td>Ler o que copiou</td><td><em>📋 Copiado</em>, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, ou <kbd>Ctrl</kbd>+<kbd>V</kbd> no painel</td></tr>
       <tr><td>Ler uma imagem da página</td><td>Botão direito na imagem → <em>Ler o texto desta imagem</em></td></tr>
+      <tr><td>Ler uma página pelo endereço</td><td><em>🔗 Link</em>. Na versão web, sites que bloqueiam podem ser lidos pelo serviço público r.jina.ai, se você permitir</td></tr>
       <tr><td>PDF ou imagem do computador</td><td><em>📂 Arquivo</em> ou arraste para o painel</td></tr>
       <tr><td>Tocar / pausar</td><td><kbd>Espaço</kbd> no painel, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> em qualquer aba, ou as teclas de mídia</td></tr>
       <tr><td>Mudar a velocidade</td><td>Menu de velocidade no topo, ou <kbd>+</kbd> / <kbd>−</kbd> no painel</td></tr>
@@ -129,5 +141,13 @@ docker compose up -d      # vozes do Edge (localhost:5050) + tradução LibreTra
       <a href="https://github.com/mozilla/readability">Readability</a> (Apache-2.0).
     </footer>
   </div>
+  <script>
+    // Versão e novidades vindas de versao.json (gerado pelo build). Inserido sempre como texto.
+    fetch('versao.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
+      document.getElementById('versao-site').textContent = `Versão atual: ${v.versao}` + (v.publicado ? ` (publicada em ${v.publicado.split('-').reverse().join('/')})` : '');
+      const lista = document.getElementById('lista-novidades');
+      for (const n of v.novidades || []) lista.appendChild(Object.assign(document.createElement('li'), { textContent: n }));
+    }).catch(() => { document.getElementById('versao-site').hidden = true; document.getElementById('novidades-site').hidden = true; });
+  </script>
 </body>
 </html>

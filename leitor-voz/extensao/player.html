@@ -65,6 +65,7 @@
       <button id="f-clipboard" title="Lê o texto ou a imagem copiada (Alt+Shift+C)">📋 Copiado</button>
       <button id="f-arquivo" title="PDF, imagem ou texto">📂 Arquivo</button>
       <button id="f-texto" title="Digitar ou colar um texto">✏️ Texto</button>
+      <button id="f-link" title="Ler uma página ou PDF pelo endereço (link)">🔗 Link</button>
       <input id="arquivo" type="file" accept=".pdf,image/*,.txt,.md,.html,.htm,text/*" hidden>
     </div>
   </header>
@@ -72,6 +73,12 @@
   <div id="aviso-web" class="aviso" hidden>
     Versão web: lê o que você copiar, PDFs, imagens e texto colado.
     Para ler qualquer página com o botão direito, <a href="../index.html#instalar" target="_blank" rel="noopener">instale a extensão</a>.
+  </div>
+
+  <div id="aviso-atualizacao" class="aviso novo" hidden>
+    <div><strong id="atu-titulo"></strong></div>
+    <details id="atu-detalhes"><summary>Novidades</summary><ul id="atu-lista"></ul></details>
+    <a id="atu-link" target="_blank" rel="noopener">Como atualizar</a>
   </div>
 
   <div id="aviso-permissao" class="aviso" hidden>
@@ -95,6 +102,19 @@
     <form method="dialog">
       <label for="entrada">Texto para ler</label>
       <textarea id="entrada" rows="10" placeholder="Cole ou digite aqui…"></textarea>
+      <div class="dlg-botoes">
+        <button value="cancelar" formnovalidate>Cancelar</button>
+        <button value="ler" class="principal">Ler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-link">
+    <form method="dialog">
+      <label for="link">Endereço da página ou do PDF</label>
+      <input id="link" type="url" placeholder="https://…" spellcheck="false" autocomplete="url">
+      <label class="check so-web"><input id="leitor-publico" type="checkbox">
+        Se o site bloquear, usar o serviço público r.jina.ai (o endereço passa por ele)</label>
       <div class="dlg-botoes">
         <button value="cancelar" formnovalidate>Cancelar</button>
         <button value="ler" class="principal">Ler</button>
@@ -146,6 +166,10 @@
     </div>
     <p class="dica so-navegador" id="dica-navegador"></p>
     <p class="dica" id="dica-traducao"></p>
+    <p class="dica versao">
+      <span id="versao-atual">Leitor em Voz</span>
+      <button id="b-verificar" class="pequeno">Verificar atualização</button>
+    </p>
     <p class="dica so-edge">Precisa do servidor <code>openai-edge-tts</code> (veja o README: <code>docker compose up -d</code>).</p>
   </details>
 

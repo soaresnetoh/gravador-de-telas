@@ -67,11 +67,28 @@ O Chrome vai mostrar avisos de chaves desconhecidas (`sidebar_action`, `backgrou
 | Abrir o painel | ícone da extensão |
 | Ler seleção ou página | botão direito → *Ler…*, **📄 Página** ou `Alt+Shift+L` |
 | Ler o que copiou | **📋 Copiado**, `Alt+Shift+C`, ou Ctrl+V no painel |
+| Ler uma página pelo endereço | **🔗 Link**. Na versão web, sites que bloqueiam podem passar pelo r.jina.ai, se você marcar a opção |
 | PDF ou imagem do computador | **📂 Arquivo** ou arraste para o painel |
 | Tocar / pausar | `espaço`, `Alt+Shift+P` em qualquer aba, ou as teclas de mídia |
 | Frase anterior / próxima | `←` / `→`, ou clique na frase |
 
 Os atalhos podem ser trocados em `chrome://extensions/shortcuts`. A extensão lembra onde você parou.
+
+## Versões e atualização
+
+A versão do leitor é **independente da do gravador** e fica em `package.json`. As novidades ficam em [CHANGELOG.md](CHANGELOG.md).
+
+- **Publicar uma versão nova:**
+  ```bash
+  cd leitor-voz
+  npm run versao -- patch "Corrige X"        # ou minor (recurso novo) / major
+  git add -A && git commit -m "Leitor em Voz 1.1.1"
+  cd .. && ./publicar.sh                     # publica no site junto com o gravador
+  ./leitor-voz/assinar-firefox.sh            # opcional: .xpi assinado desta versão
+  ```
+- **Arquivo de versão no site:** o build gera `versao.json` (versão, data e novidades), que o Pages publica em `…/leitor-voz/versao.json`.
+- **Verificação na extensão:** ela consulta esse arquivo ao instalar, ao abrir o navegador e a cada 6 horas. Também dá para clicar em **Verificar atualização**, em ⚙️. Havendo versão nova, aparece o selo **↑** no ícone e um aviso no painel com as novidades e o link de [como atualizar](https://soaresnetoh.github.io/gravador-de-telas/leitor-voz/#atualizar).
+- **Versão web:** já é sempre a mais recente.
 
 ## Desenvolvimento
 
@@ -95,7 +112,9 @@ src/
   lib/pdf.js         pdf.js + OCR das páginas sem texto
   lib/ocr.js         Tesseract.js local
   lib/vozes.js       Web Speech API e openai-edge-tts
-build.mjs            copia bibliotecas, gera ícones e o manifest
+build.mjs            copia bibliotecas, gera ícones, manifest e versao.json
+versao.mjs           sobe a versão (semver) + CHANGELOG + build
+assinar-firefox.sh   assina o .xpi no addons.mozilla.org
 docker-compose.yml   servidores locais de voz e tradução
 ```
 

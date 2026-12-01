@@ -83,7 +83,7 @@ button.principal { background: var(--acento); color: var(--acento-texto); border
 .fontes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 body.web #f-pagina, body.web .so-extensao { display: none; }
 .aviso a { color: var(--acento); }
-.fontes button { font-size: 12px; padding: 6px 4px; white-space: nowrap; }
+.fontes button { font-size: 12px; padding: 6px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .aviso {
   margin: 8px 12px 0;
@@ -158,3 +158,11 @@ dialog textarea { width: 100%; padding: 8px; resize: vertical; }
 }
 .soltar[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.aviso.novo { border-color: #16a34a; display: grid; gap: 4px; }
+.aviso.novo summary { cursor: pointer; }
+.aviso.novo ul { margin: 4px 0 0; padding-left: 18px; }
+.dica.versao { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+button.pequeno { font-size: 12px; padding: 3px 8px; }
+body.extensao .so-web { display: none; }
+dialog input[type="url"] { width: 100%; padding: 8px; }

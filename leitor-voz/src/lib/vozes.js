@@ -85,6 +85,8 @@ export const VOZES_EDGE_PADRAO = [
 ].map(([id, nome]) => ({ id, nome, idioma: id.slice(0, 5) }));
 
 export class VozEdge {
+  static listaBoa = new Map(); // servidor -> última lista completa de vozes
+
   constructor() {
     this.cfg = { voz: 'pt-BR-FranciscaNeural', servidor: 'http://localhost:5050', chave: '', velocidade: 1, volume: 1 };
     this.audio = new Audio();
@@ -108,21 +110,27 @@ export class VozEdge {
   }
 
   async listarVozes() {
-    for (const caminho of ['/v1/voices/all', '/v1/voices']) {
-      try {
-        const r = await fetch(this.base() + caminho, { headers: this.cabecalhos(), signal: AbortSignal.timeout(5000) });
-        if (!r.ok) continue;
-        const j = await r.json();
-        const arr = Array.isArray(j) ? j : j.voices || j.data || [];
-        const lista = arr.map((v) => {
-          if (typeof v === 'string') return { id: v, nome: v, idioma: v.slice(0, 5) };
-          const id = v.name || v.ShortName || v.id || v.voice;
-          return { id, nome: v.FriendlyName || v.display_name || id, idioma: v.language || v.Locale || v.locale || String(id).slice(0, 5) };
-        }).filter((v) => v.id && /Neural/.test(v.id));
-        if (lista.length) return lista;
-      } catch { /* tenta o próximo */ }
+    // /v1/voices sem parâmetro só traz o idioma padrão do servidor; ?language=all e /all trazem todas.
+    // O servidor às vezes responde 500 (falha ao buscar a lista na Microsoft): tenta de novo e,
+    // se tudo falhar, usa a última lista boa deste servidor (ou a lista embutida).
+    const chave = this.base();
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+      for (const caminho of ['/v1/voices?language=all', '/v1/voices/all']) {
+        try {
+          const r = await fetch(this.base() + caminho, { headers: this.cabecalhos(), signal: AbortSignal.timeout(8000) });
+          if (!r.ok) continue;
+          const j = await r.json();
+          const arr = Array.isArray(j) ? j : j.voices || j.data || [];
+          const lista = arr.map((v) => {
+            if (typeof v === 'string') return { id: v, nome: v, idioma: v.slice(0, 5) };
+            const id = v.name || v.ShortName || v.id || v.voice;
+            return { id, nome: v.FriendlyName || v.display_name || id, idioma: v.language || v.Locale || v.locale || String(id).slice(0, 5) };
+          }).filter((v) => v.id && /Neural/.test(v.id));
+          if (lista.length > VOZES_EDGE_PADRAO.length) { VozEdge.listaBoa.set(chave, lista); return lista; }
+        } catch { /* tenta a próxima rota */ }
+      }
     }
-    return VOZES_EDGE_PADRAO;
+    return VozEdge.listaBoa.get(chave) || VOZES_EDGE_PADRAO;
   }
 
   async testar() {

@@ -26,6 +26,7 @@ const PADRAO = {
   servidorTraducao: 'http://localhost:5000', // LibreTranslate (alternativa ao tradutor do Chrome)
   chaveTraducao: '',
   auto: true,
+  leitorPublico: false, // web: usar r.jina.ai quando o site bloquear (CORS)
 };
 let cfg = { ...PADRAO };
 
@@ -372,7 +373,8 @@ async function executar(rotulo, fn) {
     await fn();
   } catch (e) {
     console.error(e);
-    finalizarDocumento();
+    // fecha só um documento que estava carregando; a mensagem de erro vem DEPOIS, para não ser trocada por "Pronto"
+    if (estado.carregando) await finalizarDocumento();
     status(e.message || String(e), true);
   }
 }
@@ -460,6 +462,47 @@ async function lerUrl(url) {
   status('Baixando…');
   const { blob, nome } = await baixar(url);
   return lerArquivo(blob, nome);
+}
+
+// ---------------- ler um link ----------------
+/** Markdown (resposta do r.jina.ai) -> texto corrido. */
+function markdownParaTexto(md) {
+  return md
+    .replace(/^Title:.*$|^URL Source:.*$|^Published Time:.*$|^Markdown Content:\s*$/gm, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')            // imagens
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')         // links -> texto
+    .replace(/^#{1,6}\s+/gm, '')                       // títulos
+    .replace(/^\s*[-*+]\s+/gm, '')                     // marcadores
+    .replace(/^\s*>\s?/gm, '')                         // citações
+    .replace(/(\*\*|__|\*|_|`{1,3})(.+?)\1/g, '$2')   // ênfase / código
+    .replace(/^[=\-*_]{3,}\s*$/gm, '')                 // linhas horizontais
+    .replace(/\n{3,}/g, '\n\n');
+}
+
+async function lerLink(endereco) {
+  let url;
+  try { url = new URL(endereco.trim()); } catch { throw new Error('Endereço inválido. Use algo como https://site.com/pagina'); }
+  if (!/^https?:$/.test(url.protocol)) throw new Error('Só endereços http:// ou https://');
+  if (EXTENSAO) return lerUrl(url.href); // a extensão lê qualquer site direto
+
+  // Web: tenta direto (funciona se o site liberar CORS); senão, o leitor público, se permitido.
+  try {
+    status('Baixando a página…');
+    const r = await fetch(url.href);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob = await r.blob();
+    return lerArquivo(blob, decodeURIComponent(url.pathname.split('/').pop() || url.hostname));
+  } catch (e) {
+    if (!cfg.leitorPublico) {
+      throw new Error(`O site ${url.hostname} não deixa outras páginas lerem o conteúdo. Marque "usar o serviço público r.jina.ai" em 🔗 Link, ou instale a extensão (lê qualquer site).`);
+    }
+  }
+  status(`Buscando ${url.hostname} pelo r.jina.ai…`);
+  const r = await fetch(`https://r.jina.ai/${url.href}`, { headers: { Accept: 'text/plain' } });
+  if (!r.ok) throw new Error(`r.jina.ai respondeu HTTP ${r.status}${r.status === 429 ? ' (limite de uso; tente em 1 minuto)' : ''}`);
+  const md = await r.text();
+  const titulo = (md.match(/^Title:\s*(.+)$/m) || [])[1] || url.hostname;
+  return lerTexto(markdownParaTexto(md), titulo.trim());
 }
 
 async function lerClipboard() {
@@ -584,6 +627,45 @@ function definirVelocidade(valor) {
   status(`Velocidade ${v}×`);
 }
 
+// ---------------- versão / atualização ----------------
+async function versaoInstalada() {
+  if (EXTENSAO) return api.runtime.getManifest().version;
+  try { return (await (await fetch('manifest.json', { cache: 'no-store' })).json()).version; } catch { return ''; }
+}
+
+/** Mostra o aviso de nova versão. O conteúdo vem do site (versao.json): sempre como texto, nunca HTML. */
+function mostrarAtualizacao(info) {
+  const caixa = $('aviso-atualizacao');
+  if (!EXTENSAO || !info?.nova) { caixa.hidden = true; return; }
+  $('atu-titulo').textContent = `🆕 Nova versão ${info.remota} disponível (você tem a ${info.atual}).`;
+  const lista = $('atu-lista');
+  lista.replaceChildren(...(info.novidades || []).map((n) => Object.assign(document.createElement('li'), { textContent: String(n) })));
+  $('atu-detalhes').hidden = !lista.children.length;
+  const link = String(info.comoAtualizar || '');
+  $('atu-link').href = /^https:\/\//.test(link) ? link : api.runtime.getManifest().homepage_url;
+  caixa.hidden = false;
+}
+
+async function iniciarVersao() {
+  const v = await versaoInstalada();
+  $('versao-atual').textContent = EXTENSAO ? `Leitor em Voz ${v}` : `Versão web ${v} (sempre a mais recente)`;
+  $('b-verificar').hidden = !EXTENSAO;
+  if (!EXTENSAO) return;
+  mostrarAtualizacao(await armazenamento.get('atualizacao'));
+  api.storage.onChanged.addListener((mud, area) => {
+    if (area === 'local' && mud.atualizacao) mostrarAtualizacao(mud.atualizacao.newValue);
+  });
+  $('b-verificar').onclick = async () => {
+    status('Verificando atualização no site…');
+    try {
+      const info = await api.runtime.sendMessage({ acao: 'verificar-atualizacao' });
+      if (info?.erro) status(`Não consegui verificar: ${info.erro}`, true);
+      else if (info?.nova) status(`Nova versão ${info.remota} disponível — veja o aviso acima.`);
+      else status(`Você está na versão mais recente (${info?.atual}).`);
+    } catch (e) { status(`Não consegui verificar: ${e.message}`, true); }
+  };
+}
+
 function mostrarTraducao() {
   const b = $('b-traduzir');
   b.setAttribute('aria-pressed', String(cfg.traduzir));
@@ -694,6 +776,13 @@ function ligarEventos() {
     e.target.value = '';
   };
   $('f-texto').onclick = () => { $('entrada').value = ''; $('dlg-texto').showModal(); };
+  $('f-link').onclick = () => { $('leitor-publico').checked = cfg.leitorPublico; $('dlg-link').showModal(); $('link').select(); };
+  $('dlg-link').onclose = () => {
+    if ($('dlg-link').returnValue !== 'ler') return;
+    if (cfg.leitorPublico !== $('leitor-publico').checked) { cfg.leitorPublico = $('leitor-publico').checked; salvarCfg(); }
+    const endereco = $('link').value;
+    if (endereco.trim()) executar('Abrindo o link…', () => lerLink(endereco));
+  };
   $('dlg-texto').onclose = () => {
     if ($('dlg-texto').returnValue === 'ler') lerTexto($('entrada').value, 'Texto digitado');
   };
@@ -793,6 +882,7 @@ async function iniciar() {
   ligarEventos();
   checarPermissao();
   preencherVozes();
+  iniciarVersao();
 
   const tarefa = EXTENSAO ? (await api.storage.session.get('tarefa')).tarefa : null;
   if (tarefa && Date.now() - tarefa.ts < 60_000) processarTarefa(tarefa);

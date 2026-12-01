@@ -17,7 +17,7 @@ const MAPAS = Object.fromEntries(Object.entries(PALAVRAS).map(([k, v]) => [k, ne
 const SINAIS = {
   pt: /[ãõç]|ção\b|ções\b|\b(não|você|muito|ainda|foi|isso|então|mas|ao|pelo|pela|nos|num|numa)\b/giu,
   es: /[ñ¿¡]|ción\b|\b(qué|él|muy|pero|los|las|del|el|y|hay|fue)\b/giu,
-  fr: /[èêëœàâîïûù]|\bc'est\b|\bqu'|\bd'|\bl'/giu,
+  fr: /[èëœîïûù]|\bc'est\b|\bqu'|\bd'|\bl'/giu, // ê/â/à ficam de fora: são comuns em português
   de: /[äöüß]|\bsch|ung\b|\bnicht\b/giu,
   it: /\b(gli|della|degli|perché|così)\b|zione\b/giu,
   en: /\b(the|and|of|is|are|was|were|this|that|with)\b/giu,
@@ -25,7 +25,11 @@ const SINAIS = {
 
 /** Detecta o idioma de um texto. Retorna { idioma: 'pt'|'en'|'es'|'fr'|'de'|'it'|'ja'|'zh'|'ko'|'ru'|'ar'|..., confianca: 0..1 } */
 export function detectar(texto) {
-  const t = String(texto || '');
+  // ignora endereços, caminhos, arquivos e código (about:x#/y, a/b.json, foo_bar, `x`): não são "idioma"
+  const t = String(texto || '')
+    .replace(/\b[a-z][\w+.-]*:\/?\/?[^\s]+/gi, ' ')
+    .replace(/[^\s]*[/\\#=_@][^\s]*/g, ' ')
+    .replace(/\b[\w-]+\.(json|js|mjs|html?|css|md|pdf|png|jpe?g|xpi|zip|sh|ya?ml|txt)\b/gi, ' ');
   const letras = t.match(/\p{L}/gu)?.length || 0;
   if (letras < 3) return { idioma: null, confianca: 0 };
 
@@ -71,9 +75,12 @@ export function analisar(paragrafos) {
     return d;
   });
   const predominante = Object.entries(peso).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  // Para CONTRARIAR o predominante, o parágrafo precisa ser substancial (8+ palavras) e claro (confiança ≥ 0,45):
+  // assim palavras e frases curtas em outro idioma não disparam tradução.
   const porParagrafo = brutos.map((d, i) => {
-    const curto = (paragrafos[i].match(/\p{L}+/gu) || []).length < 6;
-    return !d.idioma || curto || d.confianca < 0.15 ? predominante : d.idioma;
+    if (!d.idioma || d.idioma === predominante) return predominante;
+    const palavras = (paragrafos[i].match(/\p{L}+/gu) || []).length;
+    return palavras >= 8 && d.confianca >= 0.45 ? d.idioma : predominante;
   });
   return { predominante, porParagrafo };
 }

@@ -12,6 +12,19 @@ const NM = join(ROOT, 'node_modules');
 const SRC = join(ROOT, 'src');
 const DIST = join(ROOT, 'dist');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+// Página do leitor no GitHub Pages: a extensão busca HOMEPAGE + 'versao.json' para saber se há versão nova.
+const HOMEPAGE = 'https://soaresnetoh.github.io/gravador-de-telas/leitor-voz/';
+
+/** Lê a seção da versão atual no CHANGELOG.md ("## 1.2.3 — AAAA-MM-DD" + itens "- ..."). */
+function novidades(versao) {
+  const md = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const secoes = md.split(/^## /m).slice(1);
+  const secao = secoes.find((s) => s.startsWith(versao + ' ') || s.startsWith(versao + '\n'));
+  if (!secao) throw new Error(`CHANGELOG.md não tem a seção "## ${versao} — data". Use: npm run versao -- patch "o que mudou"`);
+  const [cabeca, ...linhas] = secao.split('\n');
+  const data = (cabeca.match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
+  return { data, itens: linhas.filter((l) => /^\s*[-*] /.test(l)).map((l) => l.replace(/^\s*[-*] /, '').trim()) };
+}
 
 // ---------- bibliotecas de terceiros (tudo local: nada é baixado em tempo de uso) ----------
 function copiarVendor(destino) {
@@ -106,7 +119,8 @@ function manifest() {
     description: 'Lê em voz alta páginas, PDFs, imagens (OCR) e o que você copiou. Vozes do navegador e vozes neurais do Edge.',
     icons: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' },
     action: { default_title: 'Leitor em Voz', default_icon: { 16: 'icons/16.png', 32: 'icons/32.png' } },
-    permissions: ['contextMenus', 'storage', 'scripting', 'activeTab', 'clipboardRead', 'sidePanel'],
+    permissions: ['contextMenus', 'storage', 'scripting', 'activeTab', 'clipboardRead', 'alarms', 'sidePanel'],
+    homepage_url: HOMEPAGE,
     host_permissions: ['<all_urls>'],
     content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
     commands: {
@@ -141,6 +155,17 @@ mkdirSync(join(OUT, 'icons'), { recursive: true });
 for (const s of [16, 32, 48, 128]) writeFileSync(join(OUT, 'icons', `${s}.png`), icone(s));
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest(), null, 2) + '\n');
 console.log('ok: extensao/');
+
+// versao.json (publicado no Pages): versão atual + novidades. A extensão compara com a instalada.
+const nov = novidades(pkg.version);
+writeFileSync(join(ROOT, 'versao.json'), JSON.stringify({
+  versao: pkg.version,
+  publicado: nov.data,
+  novidades: nov.itens,
+  pagina: HOMEPAGE,
+  comoAtualizar: HOMEPAGE + '#atualizar',
+}, null, 2) + '\n');
+console.log(`ok: versao.json (${pkg.version}, ${nov.itens.length} novidades)`);
 if (!semZip && existsSync('/usr/bin/zip')) {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
